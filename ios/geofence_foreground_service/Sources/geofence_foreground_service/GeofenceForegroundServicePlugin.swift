@@ -426,6 +426,10 @@ extension GeofenceForegroundServicePlugin: GeofenceHostApi {
         removeAllZones()
         completion(.success(true))
     }
+
+    func getGeofenceZoneIds() throws -> [String] {
+        return Array(monitoredZoneIds)
+    }
 }
 
 private enum GeofenceTrigger {

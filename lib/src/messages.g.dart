@@ -686,6 +686,25 @@ class GeofenceHostApi {
     );
     return pigeonVar_replyValue! as bool;
   }
+
+  /// The ids of the zones being monitored, in no particular order.
+  Future<List<String>> getGeofenceZoneIds() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.geofence_foreground_service.GeofenceHostApi.getGeofenceZoneIds$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<String>();
+  }
 }
 
 /// Calls from the headless background engine to the `BackgroundWorker` that

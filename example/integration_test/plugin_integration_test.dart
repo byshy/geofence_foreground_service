@@ -30,4 +30,8 @@ void main() {
       isFalse,
     );
   });
+
+  testWidgets('a fresh install monitors no zones', (_) async {
+    expect(await GeofenceForegroundService().getGeofenceZoneIds(), isEmpty);
+  });
 }

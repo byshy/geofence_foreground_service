@@ -579,6 +579,8 @@ protocol GeofenceHostApi {
   func addGeoFences(zones: [ZoneMessage], completion: @escaping (Result<Bool, Error>) -> Void)
   func removeGeofence(zoneId: String, completion: @escaping (Result<Bool, Error>) -> Void)
   func removeAllGeoFences(completion: @escaping (Result<Bool, Error>) -> Void)
+  /// The ids of the zones being monitored, in no particular order.
+  func getGeofenceZoneIds() throws -> [String]
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -693,6 +695,20 @@ class GeofenceHostApiSetup {
       }
     } else {
       removeAllGeoFencesChannel.setMessageHandler(nil)
+    }
+    /// The ids of the zones being monitored, in no particular order.
+    let getGeofenceZoneIdsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.geofence_foreground_service.GeofenceHostApi.getGeofenceZoneIds\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getGeofenceZoneIdsChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.getGeofenceZoneIds()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      getGeofenceZoneIdsChannel.setMessageHandler(nil)
     }
   }
 }

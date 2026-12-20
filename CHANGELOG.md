@@ -1,3 +1,10 @@
+## 1.8.0
+* Dart/Android/iOS: new `getGeofenceZoneIds`, which returns the ids of the zones being monitored, including ones added in earlier runs of the app. It throws a `PlatformException` when it fails
+* Dart: new `geofencing.dart`, which exports the whole public API in one import. The existing imports keep working
+* Platform interface: added `getGeofenceZoneIds`. Test doubles that use `implements GeofenceForegroundServicePlatform` must add it
+* Docs: the README has a quick start and explains when to use the plugin, and there is a [migration guide from `geofence_service`](https://github.com/byshy/geofence_foreground_service/blob/main/doc/migrating_from_geofence_service.md)
+* New package description and topics on pub.dev
+
 ## 1.7.1
 * Added Basel AbuHadrous to the copyright notice in `LICENSE`. The license is still Apache 2.0, and the code is unchanged
 * The repository moved to https://github.com/byshy/geofence_foreground_service

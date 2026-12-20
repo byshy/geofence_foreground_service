@@ -97,7 +97,12 @@ class Android:
         while True:
             location = self.location
             if location:
-                self._send_location(*location)
+                try:
+                    self._send_location(*location)
+                except subprocess.CalledProcessError as error:
+                    # The location service can refuse calls just after a boot. Keep trying:
+                    # without this stream no later event arrives.
+                    print(f'@@HOST-NOTE could not send the location: {error}', flush=True)
             time.sleep(3)
 
     def reply(self, path, answer):
@@ -106,8 +111,12 @@ class Android:
         self.adb('shell', f"run-as {ANDROID_PACKAGE} sh -c 'echo \"{safe}\" > {path}'")
 
     def grant(self):
-        for permission in ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION',
-                           'ACCESS_BACKGROUND_LOCATION', 'POST_NOTIFICATIONS']:
+        permissions = ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION',
+                       'ACCESS_BACKGROUND_LOCATION']
+        # A runtime permission since Android 13. Granting it on older versions fails.
+        if int(self.adb('shell', 'getprop', 'ro.build.version.sdk')) >= 33:
+            permissions.append('POST_NOTIFICATIONS')
+        for permission in permissions:
             self.adb('shell', 'pm', 'grant', ANDROID_PACKAGE, f'android.permission.{permission}')
         self.adb('shell', 'settings', 'put', 'secure', 'location_mode', '3')
         return 'ok'

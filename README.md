@@ -5,24 +5,99 @@
 ![Platform](https://img.shields.io/badge/platform-android-lightgrey.svg)
 ![Platform](https://img.shields.io/badge/platform-ios-lightgrey.svg)
 
-A Flutter plugin that enables you to easily handle geofencing events in your Flutter app by utilizing native OS APIs on `Android` by creating a foreground service while being battery efficient since it uses the [Geofence](https://developer.android.com/training/location/geofencing) and [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager) APIs. And on `iOS` by utilizing the [CLLocationManager](https://developer.apple.com/documentation/corelocation/cllocationmanager)
+Background geofencing for Flutter on Android and iOS. Get a Dart callback when the device enters or
+leaves an area, also when your app is in the background or was terminated.
 
-It's important to note that the [workmanager](https://pub.dev/packages/workmanager)
-and [flutter_foreground_task](https://pub.dev/packages/flutter_foreground_task) plugins were a
-great source of inspiration while creating this plugin.
+It uses the OS geofencing APIs: Google Play services
+[Geofence](https://developer.android.com/training/location/geofencing) with a foreground service and
+[WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager) on Android, and
+[CLLocationManager](https://developer.apple.com/documentation/corelocation/cllocationmanager) region
+monitoring on iOS.
 
 Android|iOS
 --|--
 ![Android Demo](https://raw.githubusercontent.com/byshy/geofence_foreground_service/main/assets/gifs/Geofencing_Android.gif)|![iOS Demo](https://raw.githubusercontent.com/byshy/geofence_foreground_service/main/assets/gifs/Geofencing_iOS.gif)
 
+## Quick start
+
+```dart
+import 'package:geofence_foreground_service/geofencing.dart';
+
+// Top level, because it runs in a background isolate.
+@pragma('vm:entry-point')
+void callbackDispatcher() {
+  GeofenceForegroundService().handleEvents(
+    onEvent: (event) async {
+      print('${event.zoneId}: ${event.type.name}'); // "office: enter"
+      return true;
+    },
+  );
+}
+
+// Request the location, background location and notification permissions first.
+Future<bool> startGeofencing() async {
+  final service = GeofenceForegroundService();
+  final started = await service.startGeofencingService(
+    notificationChannelId: 'geofencing',
+    contentTitle: 'Geofencing is on',
+    contentText: 'You will be notified when you arrive or leave',
+    callbackDispatcher: callbackDispatcher,
+  );
+  if (!started) return false;
+
+  return service.addGeofenceZone(
+    zone: Zone(
+      id: 'office',
+      radius: 150, // meters
+      coordinates: [LatLng.degree(51.509865, -0.118092)],
+    ),
+  );
+}
+```
+
+See [Setup](#setup) for the platform configuration.
+
 ## Features
 
-- **Supports geofencing in foreground as well as background** 💪
-- **Geofence a circular area** 🗺️
-- **Geofence a polygon** 🤯 You can add a geofence using a list of coordinates, the plugin registers the **smallest circle that covers every coordinate** on both platforms, plus an optional `polygonMarginMeters`. You do not size it: `radius` is ignored for a polygon. The device never evaluates the polygon's real outline, so near its edge the result can differ from a true point-in-polygon check done on a server, always in the direction of reporting *inside* (see [Behaviour worth knowing](#behaviour-worth-knowing))
-- **Survives restarts** 🔁: ⚠️**Android**⚠️ Zones are persisted and re-registered after a device reboot or an app update, because Google Play services drops geofences in both cases
-- **Notification customization** 🔔: ⚠️**Android**⚠️ Displaying a notification when running a foreground service is mandatory, you can customize what is being displayed on it (title, content or the icon), the plugin displays your app icon by default.
-- **Notification responsiveness** ⏱️: ⚠️**Android**⚠️ You can set the responsiveness of the android notifications as per the docs [here](https://developers.google.com/android/reference/com/google/android/gms/location/Geofence.Builder#public-geofence.builder-setnotificationresponsiveness-int-notificationresponsivenessms)
+- **Works in the foreground, in the background and when the app was terminated**
+- **Circles and polygons.** A polygon is monitored as the **smallest circle that covers it**, plus an
+  optional `polygonMarginMeters`, so near its edge a device can be reported inside while it is just
+  outside (see [Behaviour worth knowing](#behaviour-worth-knowing))
+- **Enter and exit events, and dwell on Android**
+- **Survives restarts.** Zones keep working after a reboot or an app update
+- **Starting state.** Learn right away whether the device is
+  [inside or outside](#knowing-the-starting-state) a new zone
+- **Event location** with its [accuracy and time](#getting-the-location-of-an-event)
+- **Change zones from the background handler**, to
+  [watch more places than the OS limit](#changing-zones-from-the-background-handler)
+- **Add several zones at once**, [rolled back](#adding-several-zones-at-once) if one of them fails
+- **No `AndroidManifest.xml` changes.** The plugin declares its service, receiver and permissions
+- **Configurable battery use** with [three location modes](#reducing-battery-use-android)
+- **Customizable notification** (title, text and icon) for the foreground service Android requires
+
+A [device test suite](https://github.com/byshy/geofence_foreground_service/blob/main/example/integration_test/device_test.dart)
+checks real geofence transitions on Android and iOS.
+[Further scenarios](https://github.com/byshy/geofence_foreground_service/blob/main/example/integration_test/restart_scenario.dart)
+cover the app being terminated on both platforms, and reboots and app updates on Android.
+
+## When to use this plugin
+
+It fits when your app has to react to arriving at or leaving a place while it is not open:
+attendance, deliveries, reminders, arrival notifications.
+
+Use something else when you need:
+
+- **Android 9 or older.** This plugin needs Android 10 (`minSdk` 29).
+  [native_geofence](https://pub.dev/packages/native_geofence) supports API 23.
+- **Continuous location tracking**, such as recording a route.
+  [flutter_background_geolocation](https://pub.dev/packages/flutter_background_geolocation) does that.
+- **Exact polygon borders.** Both platforms only monitor circles. Check the event's location against
+  your polygon, in the handler or on your server.
+- **Very small areas or instant events.** The OS decides when to report a crossing. Google recommends
+  a radius of at least 100 to 150 meters.
+
+Coming from the discontinued `geofence_service`? See the
+[migration guide](doc/migrating_from_geofence_service.md).
 
 ## Setup
 
@@ -60,17 +135,14 @@ platform :ios, '13.0'
 - Turn on the `Location updates` and `Background fetch` capabilities from XCode
   ![iOS capabilities](https://raw.githubusercontent.com/byshy/geofence_foreground_service/main/assets/images/ios_setup_steps.png)
 
-## Example
+## Full example
 
 Define the method that will handle the Geofence triggers
 
 ```dart
 import 'dart:developer';
 
-import 'package:geofence_foreground_service/constants/geofence_event_type.dart';
-import 'package:geofence_foreground_service/exports.dart';
-import 'package:geofence_foreground_service/geofence_foreground_service.dart';
-import 'package:geofence_foreground_service/models/zone.dart';
+import 'package:geofence_foreground_service/geofencing.dart';
 
 // This method is a top level method
 @pragma('vm:entry-point')
@@ -186,7 +258,7 @@ void callbackDispatcher() {
 }
 ```
 
-`GeofenceEvent` is in `models/geofence_event.dart`. The location is null when the platform had none,
+The location is null when the platform had none,
 and it can be older than the event, so check its `timestamp` and `accuracyMeters`.
 
 ## Changing zones from the background handler
@@ -271,6 +343,26 @@ If registering one of the zones fails on Android, the zones already added by the
 back, and a zone that the call replaced is put back. This is best effort, and an initial trigger
 may have fired before the failure.
 
+## Listing zones
+
+Zones stay registered between launches. `getGeofenceZoneIds` returns their ids, for example to remove
+the ones your app no longer needs:
+
+```dart
+final service = GeofenceForegroundService();
+for (final id in await service.getGeofenceZoneIds()) {
+  if (!wantedIds.contains(id)) await service.removeGeofenceZone(zoneId: id);
+}
+```
+
+Google Play services cannot list geofences, so on Android this is what the plugin recorded. Zones that
+Play services removed itself are still listed, for example after the user force stopped the app or
+cleared the data of Play services. To be sure that a zone is monitored, add it again: a zone with the
+same id is replaced.
+
+Unlike the other methods this one throws a `PlatformException` if it fails, so that a failure does
+not look like "no zones".
+
 ## Removing zones and stopping the service
 
 ```dart
@@ -336,9 +428,13 @@ back. To stop geofencing completely, call `removeAllGeoFences` as well.
 - After an app update on Android, zones are registered again about 5 seconds later, because Google
   Play services is still dropping the old ones until then. A zone the device is in at that moment
   reports its initial event again.
+- Some phones (seen on Samsung) do not tell an app that was open during its update that it was updated.
+  Its zones then come back when the app is next opened.
+- If the user force stops the app in the Android settings, Google Play services removes its zones. Add
+  them again when the app is opened.
 - The background location permission is required on Android. If it is revoked, the service stops
   and posts a "Permission Required" notification.
-- Methods resolve to `false` (and log the reason with `dart:developer`) instead of throwing, both
+- Methods that return a `bool` resolve to `false` (and log the reason with `dart:developer`) instead of throwing, both
   for invalid input and when the platform call fails, for example because of a missing permission
   or the zone limit.
 - On Android, adding or removing a zone fails if Google Play services does not answer within 30
@@ -381,6 +477,12 @@ permissions (it's used in the example too)
 - location
 - locationAlways
 - notification
+
+## Credits
+
+The [workmanager](https://pub.dev/packages/workmanager) and
+[flutter_foreground_task](https://pub.dev/packages/flutter_foreground_task) plugins were a great
+source of inspiration for this one.
 
 ## Contributing
 

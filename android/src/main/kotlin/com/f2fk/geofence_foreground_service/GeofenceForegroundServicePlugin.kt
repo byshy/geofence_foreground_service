@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.f2fk.geofence_foreground_service.enums.GeofenceServiceAction
 import com.f2fk.geofence_foreground_service.models.NotificationIconData
 import com.f2fk.geofence_foreground_service.models.Zone
+import com.f2fk.geofence_foreground_service.utils.MonitoredZones
 import com.f2fk.geofence_foreground_service.utils.PreviousZone
 import com.f2fk.geofence_foreground_service.utils.SharedPreferenceHelper
 import com.f2fk.geofence_foreground_service.utils.ZoneBatch
@@ -164,6 +165,15 @@ class GeofenceForegroundServicePlugin : FlutterPlugin, GeofenceHostApi, Activity
 
     override fun removeAllGeoFences(callback: (Result<Boolean>) -> Unit) {
         changeZones(callback) { removeAllZones(it) }
+    }
+
+    override fun getGeofenceZoneIds(): List<String> = orInvalidArguments("getGeofenceZoneIds") {
+        MonitoredZones.ids(
+            registeredIds = SharedPreferenceHelper.getRegisteredGeofenceZoneIds(context),
+            storedZones = SharedPreferenceHelper.getStoredZones(context),
+            registeredAtMs = { SharedPreferenceHelper.getZoneRegisteredAt(context, it) },
+            nowMs = System.currentTimeMillis()
+        )
     }
 
     override fun startGeofencingService(request: StartServiceMessage): Boolean {

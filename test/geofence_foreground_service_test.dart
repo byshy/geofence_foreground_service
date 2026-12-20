@@ -41,6 +41,11 @@ class InvalidGeofenceForegroundServicePlatform extends PlatformInterface
   }
 
   @override
+  Future<Set<String>> getGeofenceZoneIds() {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<bool> removeAllGeoFences() {
     throw UnimplementedError();
   }
@@ -92,6 +97,9 @@ class MockGeofenceForegroundServicePlatform
   Future<bool> isForegroundServiceRunning() async {
     return false;
   }
+
+  @override
+  Future<Set<String>> getGeofenceZoneIds() async => {};
 
   @override
   Future<bool> removeAllGeoFences() async {

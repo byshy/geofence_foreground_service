@@ -1,0 +1,17 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "geofence_foreground_service",
+  "description": "Flutter plugin for background geofencing on Android and iOS. Enter and exit events for circles and polygons (as covering circles), delivered when the app is in the background, terminated or after a reboot.",
+  "excludeFolders": ["tool", "pigeons"],
+  "excludeFiles": ["CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md"],
+  "rules": [
+    "Import package:geofence_foreground_service/geofencing.dart, which exports the whole public API (version 1.8.0 or newer).",
+    "callbackDispatcher must be a top-level or static function annotated with @pragma('vm:entry-point'). It runs in a separate isolate and cannot use the app's state.",
+    "Request the location, background location and notification permissions at runtime before calling startGeofencingService. The plugin does not request them on Android.",
+    "Call startGeofencingService before addGeofenceZone or addGeofenceZones, and check the returned bool. They return false on failure instead of throwing.",
+    "Dwell events, dwellLoiteringDelay and expirationDuration work on Android only. A zone with only the dwell trigger is rejected on iOS.",
+    "A zone with several coordinates is monitored as the smallest circle that covers them, not as an exact polygon.",
+    "An app can monitor at most 100 zones on Android and 20 on iOS.",
+    "Stopping the service does not remove the zones. Call removeAllGeoFences as well to stop geofencing completely."
+  ]
+}

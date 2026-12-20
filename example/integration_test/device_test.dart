@@ -619,6 +619,19 @@ void main() {
     },
   );
 
+  _deviceTest('getGeofenceZoneIds follows added and removed zones', () async {
+    expect(await _service.getGeofenceZoneIds(), isEmpty);
+    expect(
+      await _service.addGeofenceZones(zones: [_zone('ids-1'), _zone('ids-2')]),
+      isTrue,
+    );
+    expect(await _service.getGeofenceZoneIds(), {'ids-1', 'ids-2'});
+    expect(await _service.removeGeofenceZone(zoneId: 'ids-1'), isTrue);
+    expect(await _service.getGeofenceZoneIds(), {'ids-2'});
+    expect(await _service.removeAllGeoFences(), isTrue);
+    expect(await _service.getGeofenceZoneIds(), isEmpty);
+  });
+
   _deviceTest('removeAllGeoFences stops every zone', () async {
     expect(
       await _service.addGeofenceZones(zones: [_zone('all-1'), _zone('all-2')]),

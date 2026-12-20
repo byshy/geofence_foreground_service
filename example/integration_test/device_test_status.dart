@@ -148,6 +148,8 @@ class TrackedService {
     _plugin.removeAllGeoFences(),
     () => status.zones.clear(),
   );
+
+  Future<Set<String>> getGeofenceZoneIds() => _plugin.getGeofenceZoneIds();
 }
 
 class DeviceTestStatusView extends StatefulWidget {

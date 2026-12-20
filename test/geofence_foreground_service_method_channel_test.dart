@@ -29,6 +29,7 @@ const _hostApiMethods = [
   'addGeoFences',
   'removeGeofence',
   'removeAllGeoFences',
+  'getGeofenceZoneIds',
 ];
 
 class _HostCall {
@@ -126,6 +127,22 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       ..setMockMessageHandler(readyChannel, null)
       ..setMockMessageHandler(triggerChannel, null);
+  });
+
+  test(
+    'getGeofenceZoneIds returns the ids the platform answers with',
+    () async {
+      _mockHostApi(hostCalls, (_) => <Object?>['home', 'work']);
+      expect(await platform.getGeofenceZoneIds(), {'home', 'work'});
+    },
+  );
+
+  test('getGeofenceZoneIds throws instead of reporting no zones', () async {
+    _mockHostApi(hostCalls, (_) => throw PlatformException(code: 'failed'));
+    await expectLater(
+      platform.getGeofenceZoneIds(),
+      throwsA(isA<PlatformException>()),
+    );
   });
 
   test('startGeofencingService', () async {

@@ -2,10 +2,10 @@
 
 Pod::Spec.new do |s|
   s.name             = 'geofence_foreground_service'
-  s.version          = '1.7.1'
-  s.summary          = 'A Flutter project that creates a foreground service to handle geofencing.'
+  s.version          = '1.8.0'
+  s.summary          = 'Background geofencing for Android and iOS. Get enter and exit events for circles and polygons (as covering circles), even when the app is terminated or after a reboot.'
   s.description      = <<-DESC
-A Flutter project that creates a foreground service to handle geofencing.
+Background geofencing for Android and iOS. Get enter and exit events for circles and polygons (as covering circles), even when the app is terminated or after a reboot.
                        DESC
   s.homepage         = 'https://pub.dev/packages/geofence_foreground_service'
   s.license          = { :type => 'Apache-2.0', :file => '../LICENSE' }

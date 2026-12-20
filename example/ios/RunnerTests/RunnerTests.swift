@@ -339,6 +339,16 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(plugin.removedZoneIds, ["home", "gym"])
   }
 
+  func testZoneIdsIncludeNewZonesAndLeaveOutRemovedOnes() throws {
+    let plugin = GeofenceForegroundServicePlugin()
+    plugin.regionMonitorOverride = FakeRegionMonitor(["home", "work"])
+    plugin.startedZoneIds = ["home", "gym"]
+    XCTAssertEqual(try plugin.getGeofenceZoneIds().sorted(), ["gym", "home", "work"])
+
+    plugin.removeGeofence(zoneId: "work") { _ in }
+    XCTAssertEqual(try plugin.getGeofenceZoneIds().sorted(), ["gym", "home"])
+  }
+
   func testARemovedZoneIsRememberedUntilItIsAddedAgain() {
     let outcome = remove("home", monitored: ["home"])
     XCTAssertEqual(outcome.plugin.removedZoneIds, ["home"])

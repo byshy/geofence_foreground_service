@@ -36,3 +36,4 @@ assets/gifs/
 # Repo tooling, not part of the package.
 CLAUDE.md
 tool/
+context7.json

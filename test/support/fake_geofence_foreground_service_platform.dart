@@ -99,4 +99,7 @@ class FakeGeofenceForegroundServicePlatform
     registeredZoneIds.clear();
     return true;
   }
+
+  @override
+  Future<Set<String>> getGeofenceZoneIds() async => {...registeredZoneIds};
 }

@@ -173,6 +173,22 @@ class GeofenceForegroundService {
   Future<bool> removeAllGeoFences() {
     return GeofenceForegroundServicePlatform.instance.removeAllGeoFences();
   }
+
+  /// Returns the ids of the zones that are being monitored.
+  ///
+  /// Includes zones added in earlier runs of the app. On Android, zones whose
+  /// `expirationDuration` has passed are left out.
+  ///
+  /// On Android this is what the plugin has recorded, because Google Play
+  /// services cannot list geofences. Zones that Play services removed itself,
+  /// for example after the user force stopped the app, are still listed. Add a
+  /// zone again to be sure that it is monitored.
+  ///
+  /// Unlike the other methods this throws a `PlatformException` when the
+  /// platform call fails, so that a failure is not mistaken for "no zones".
+  Future<Set<String>> getGeofenceZoneIds() {
+    return GeofenceForegroundServicePlatform.instance.getGeofenceZoneIds();
+  }
 }
 
 /// Returns why [zone] cannot be monitored, or null when it is valid.

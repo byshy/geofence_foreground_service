@@ -132,6 +132,11 @@ class MethodChannelGeofenceForegroundService
   @override
   Future<bool> removeAllGeoFences() =>
       _invokeBool('removeAllGeoFences_failure', _hostApi.removeAllGeoFences);
+
+  /// This method is used to get the ids of the monitored geofence areas
+  @override
+  Future<Set<String>> getGeofenceZoneIds() async =>
+      (await _hostApi.getGeofenceZoneIds()).toSet();
 }
 
 class _TriggerReceiver implements GeofenceBackgroundFlutterApi {

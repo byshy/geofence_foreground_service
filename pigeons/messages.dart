@@ -154,6 +154,9 @@ abstract class GeofenceHostApi {
 
   @asyncCallback
   bool removeAllGeoFences();
+
+  /// The ids of the zones being monitored, in no particular order.
+  List<String> getGeofenceZoneIds();
 }
 
 /// Calls from the headless background engine to the `BackgroundWorker` that

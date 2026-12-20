@@ -590,6 +590,8 @@ interface GeofenceHostApi {
   fun addGeoFences(zones: List<ZoneMessage>, callback: (Result<Boolean>) -> Unit)
   fun removeGeofence(zoneId: String, callback: (Result<Boolean>) -> Unit)
   fun removeAllGeoFences(callback: (Result<Boolean>) -> Unit)
+  /** The ids of the zones being monitored, in no particular order. */
+  fun getGeofenceZoneIds(): List<String>
 
   companion object {
     /** The codec used by GeofenceHostApi. */
@@ -720,6 +722,21 @@ interface GeofenceHostApi {
                 reply.reply(MessagesPigeonUtils.wrapResult(data))
               }
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.geofence_foreground_service.GeofenceHostApi.getGeofenceZoneIds$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.getGeofenceZoneIds())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)
