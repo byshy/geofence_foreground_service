@@ -2,8 +2,8 @@
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "geofence_foreground_service",
   "description": "Flutter plugin for background geofencing on Android and iOS. Enter and exit events for circles and polygons (as covering circles), delivered when the app is in the background, terminated or after a reboot.",
-  "excludeFolders": ["tool", "pigeons"],
-  "excludeFiles": ["CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md"],
+  "excludeFolders": ["tool", "pigeons", "android", "ios"],
+  "excludeFiles": ["CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md", "messages.g.dart"],
   "rules": [
     "Import package:geofence_foreground_service/geofencing.dart, which exports the whole public API (version 1.8.0 or newer).",
     "callbackDispatcher must be a top-level or static function annotated with @pragma('vm:entry-point'). It runs in a separate isolate and cannot use the app's state.",
