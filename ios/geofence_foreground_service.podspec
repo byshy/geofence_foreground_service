@@ -2,14 +2,14 @@
 
 Pod::Spec.new do |s|
   s.name             = 'geofence_foreground_service'
-  s.version          = '1.7.0'
+  s.version          = '1.7.1'
   s.summary          = 'A Flutter project that creates a foreground service to handle geofencing.'
   s.description      = <<-DESC
 A Flutter project that creates a foreground service to handle geofencing.
                        DESC
   s.homepage         = 'https://pub.dev/packages/geofence_foreground_service'
   s.license          = { :type => 'Apache-2.0', :file => '../LICENSE' }
-  s.author           = { 'Basel' => 'basel@525k.io' }
+  s.author           = 'Basel AbuHadrous'
   s.platform         = :ios, '13.0'
 
   s.source           = { :git => 'https://github.com/Basel-525k/geofence_foreground_service.git' }

@@ -1,3 +1,6 @@
+## 1.7.1
+* Added Basel AbuHadrous to the copyright notice in `LICENSE`. The license is still Apache 2.0, and the code is unchanged
+
 ## 1.7.0
 * Android: `stopGeofencingService` lets handlers that are running or queued finish before the service stops, for up to 3.5 minutes. Previously the service stopped at once. If the user had swiped the app away, some phones (seen on Samsung) then ended it in the middle of the handler, and the event was handled again minutes later. `isForegroundServiceRunning` returns `false` as soon as the service was asked to stop, location updates end at once, and `startGeofencingService` keeps the service
 * Android: new `Zone.repeatInitialTrigger` (default `false`). Set it to get the initial event of a zone whose id is already monitored. Android is silent about such a zone by default, even if the device is inside. iOS always reports it
