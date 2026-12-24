@@ -6,6 +6,10 @@ import 'models/background_task_handlers.dart';
 import 'models/notification_icon_data.dart';
 import 'models/zone.dart';
 
+/// The interface that platform implementations of this plugin extend.
+///
+/// Apps use `GeofenceForegroundService`. Replace [instance] with a fake to test
+/// code that uses the plugin.
 abstract class GeofenceForegroundServicePlatform extends PlatformInterface {
   /// Constructs a GeofenceForegroundServicePlatform.
   GeofenceForegroundServicePlatform() : super(token: _token);
@@ -28,6 +32,7 @@ abstract class GeofenceForegroundServicePlatform extends PlatformInterface {
     _instance = instance;
   }
 
+  /// Starts the service. See `GeofenceForegroundService.startGeofencingService`.
   Future<bool> startGeofencingService({
     required String notificationChannelId,
     required String contentTitle,
@@ -43,44 +48,53 @@ abstract class GeofenceForegroundServicePlatform extends PlatformInterface {
     );
   }
 
+  /// Registers the handler for transitions, without their location.
   void handleTrigger({
     required BackgroundTriggerHandler backgroundTriggerHandler,
   }) {
     throw UnimplementedError('handleTrigger() has not been implemented.');
   }
 
+  /// Registers the handler for transitions, with their location.
   void handleEvents({required GeofenceEventHandler onEvent}) {
     throw UnimplementedError('handleEvents() has not been implemented.');
   }
 
+  /// Stops the service. The zones stay registered.
   Future<bool> stopGeofencingService() {
     throw UnimplementedError(
       'stopGeofencingService() has not been implemented.',
     );
   }
 
+  /// Whether the service is running.
   Future<bool> isForegroundServiceRunning() {
     throw UnimplementedError(
       'isForegroundServiceRunning() has not been implemented.',
     );
   }
 
+  /// Starts monitoring [zone].
   Future<bool> addGeofence({required Zone zone}) {
     throw UnimplementedError('addGeofence() has not been implemented.');
   }
 
+  /// Starts monitoring all [zones], or none of them if one fails.
   Future<bool> addGeoFences({required List<Zone> zones}) {
     throw UnimplementedError('addGeoFences() has not been implemented.');
   }
 
+  /// Stops monitoring the zone with the id [zoneId].
   Future<bool> removeGeofence({required String zoneId}) {
     throw UnimplementedError('removeGeofence() has not been implemented.');
   }
 
+  /// Stops monitoring every zone.
   Future<bool> removeAllGeoFences() {
     throw UnimplementedError('removeAllGeoFences() has not been implemented.');
   }
 
+  /// The ids of the zones that are being monitored.
   Future<Set<String>> getGeofenceZoneIds() {
     throw UnimplementedError('getGeofenceZoneIds() has not been implemented.');
   }

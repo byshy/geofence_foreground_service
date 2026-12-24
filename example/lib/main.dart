@@ -35,14 +35,22 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
-class MyApp extends StatefulWidget {
+class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
-  State<MyApp> createState() => _MyAppState();
+  Widget build(BuildContext context) => const MaterialApp(home: HomePage());
 }
 
-class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+// Below MaterialApp, so that its context can show dialogs and snack bars.
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   static final LatLng _londonCityCenter = LatLng.degree(51.509865, -0.118092);
   static final List<LatLng> _timesSquarePolygon = [
     LatLng.degree(40.758078, -73.985640),
@@ -101,6 +109,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   void _showPermissionDeniedMessage() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -261,24 +270,22 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(title: const Text('Plugin example app')),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ElevatedButton(
-                onPressed: _createLondonGeofence,
-                child: const Text('Create Circular London Geofence'),
-              ),
-              const SizedBox(height: 30),
-              ElevatedButton(
-                onPressed: _createTimesSquarePolygonGeofence,
-                child: const Text('Create Polygon Times Square Geofence'),
-              ),
-            ],
-          ),
+    return Scaffold(
+      appBar: AppBar(title: const Text('Plugin example app')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ElevatedButton(
+              onPressed: _createLondonGeofence,
+              child: const Text('Create Circular London Geofence'),
+            ),
+            const SizedBox(height: 30),
+            ElevatedButton(
+              onPressed: _createTimesSquarePolygonGeofence,
+              child: const Text('Create Polygon Times Square Geofence'),
+            ),
+          ],
         ),
       ),
     );

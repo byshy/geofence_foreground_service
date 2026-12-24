@@ -1,3 +1,4 @@
+/// The keys used by the `toJson` and `fromJson` methods of the models.
 class JsonKeys {
   static const String id = 'id';
   static const String radius = 'radius';

@@ -1,5 +1,6 @@
 # geofence_foreground_service
 
+[![CI](https://github.com/byshy/geofence_foreground_service/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/byshy/geofence_foreground_service/actions/workflows/ci.yml)
 ![Flutter Version](https://img.shields.io/badge/flutter-%3E%3D3.44.0-blue.svg)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-android-lightgrey.svg)
@@ -91,6 +92,8 @@ Use something else when you need:
   [native_geofence](https://pub.dev/packages/native_geofence) supports API 23.
 - **Continuous location tracking**, such as recording a route.
   [flutter_background_geolocation](https://pub.dev/packages/flutter_background_geolocation) does that.
+- **Finding users or places near a point**, such as the closest drivers in a database.
+  [flutter_geofire](https://pub.dev/packages/flutter_geofire) does that with Firebase.
 - **Exact polygon borders.** Both platforms only monitor circles. Check the event's location against
   your polygon, in the handler or on your server.
 - **Very small areas or instant events.** The OS decides when to report a crossing. Google recommends
@@ -109,7 +112,8 @@ Coming from the discontinued `geofence_service`? See the
   `RECEIVE_BOOT_COMPLETED`), so there is nothing to add to your `AndroidManifest.xml`. You still
   have to **request** the location, background location and notification permissions at runtime.
   If you want to customise the service declaration, declaring it in your own manifest overrides
-  the plugin's.
+  the plugin's. To ship a build without them, see
+  [Leaving the permissions out of a build](#leaving-the-permissions-out-of-a-build-android).
 - Make sure the `minSdkVersion` in the `app/build.gradle` file is 29+
 - Your app needs `compileSdk` 36 or newer (Flutter's default `flutter.compileSdkVersion` is 36).
 - Flutter 3.44 or newer. The plugin uses Android's built-in Kotlin and doesn't apply the Kotlin
@@ -389,6 +393,39 @@ waited for.
 **Stopping the service does not remove the zones.** They stay registered and can still trigger
 `backgroundTriggerHandler`, and on Android such an event can bring the foreground notification
 back. To stop geofencing completely, call `removeAllGeoFences` as well.
+
+## Leaving the permissions out of a build (Android)
+
+Google Play asks for a declaration, and may ask for a video, when an app has the background location
+or location foreground service permission. If one of your builds does not use geofencing, for example
+one flavor or an urgent release, remove the plugin's entries from it. You can keep the dependency and
+your code.
+
+Put this in the manifest of that build, such as `android/app/src/<flavor>/AndroidManifest.xml`, or in
+`src/main` for every build:
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
+    <!-- Keep these two if the app uses the location for something else. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+
+    <application>
+        <service
+            android:name="com.f2fk.geofence_foreground_service.GeofenceForegroundService"
+            tools:node="remove" />
+        <receiver
+            android:name="com.f2fk.geofence_foreground_service.GeofenceBootReceiver"
+            tools:node="remove" />
+    </application>
+</manifest>
+```
+
+This removes the permissions whichever package declares them, so check that no other plugin needs
+them. Do not call `startGeofencingService` or add zones in such a build: geofencing cannot work in it.
 
 ## Platform differences
 

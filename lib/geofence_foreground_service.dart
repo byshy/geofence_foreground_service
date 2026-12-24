@@ -6,7 +6,14 @@ import 'models/background_task_handlers.dart';
 import 'models/notification_icon_data.dart';
 import 'models/zone.dart';
 
+/// Monitors geofence zones and runs a Dart callback when the device enters or
+/// leaves one, also when the app is in the background or was terminated.
+///
+/// Call [startGeofencingService] first, then add zones with [addGeofenceZone]
+/// or [addGeofenceZones]. The app must have been granted the location and
+/// background location permissions; the plugin does not request them.
 class GeofenceForegroundService {
+  /// Returns the shared instance.
   factory GeofenceForegroundService() => _instance;
 
   GeofenceForegroundService._internal();

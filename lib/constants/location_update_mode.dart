@@ -19,6 +19,7 @@ enum LocationUpdateMode {
   /// The name sent over the platform channel.
   String get wireName => name;
 
+  /// The mode called [name], or [highAccuracy] when there is none.
   static LocationUpdateMode fromWireName(String? name) =>
       LocationUpdateMode.values.firstWhere(
         (m) => m.name == name,

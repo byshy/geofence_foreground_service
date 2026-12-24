@@ -4,6 +4,7 @@ import '../constants/geofence_event_type.dart';
 
 /// A transition of one geofence zone.
 class GeofenceEvent {
+  /// Creates an event, for example to test a handler.
   const GeofenceEvent({
     required this.zoneId,
     required this.type,
@@ -13,6 +14,7 @@ class GeofenceEvent {
   /// The id the zone was added with.
   final String zoneId;
 
+  /// What happened: the device entered, left or stayed in the zone.
   final GeofenceEventType type;
 
   /// Where the device was when the transition was detected.
@@ -28,12 +30,14 @@ class GeofenceEvent {
 
 /// A location fix reported by the platform.
 class GeofenceLocation {
+  /// Creates a location, for example to test a handler.
   const GeofenceLocation({
     required this.coordinate,
     required this.timestamp,
     this.accuracyMeters,
   });
 
+  /// The position of the device.
   final LatLng coordinate;
 
   /// When the fix was taken, in UTC.

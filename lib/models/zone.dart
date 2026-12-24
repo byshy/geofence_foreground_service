@@ -3,6 +3,8 @@ import 'package:latlng/latlng.dart';
 
 import '../constants/json_keys.dart';
 
+/// An area to monitor: a circle, or a polygon that is monitored as the smallest
+/// circle that covers it.
 class Zone {
   /// A unique identifier for the geofence zone.
   final String id;
@@ -107,6 +109,11 @@ class Zone {
   /// Only changes anything on Android. iOS always reports the initial state.
   final bool repeatInitialTrigger;
 
+  /// Creates a zone.
+  ///
+  /// The values are checked when the zone is added, not here.
+  /// `GeofenceForegroundService.addGeofenceZone` returns false for an invalid
+  /// zone. An empty [initialTriggers] counts as not given.
   Zone({
     required this.id,
     required this.radius,
@@ -129,6 +136,7 @@ class Zone {
              : initialTriggers,
        );
 
+  /// Creates a zone from the output of [toJson].
   factory Zone.fromJson(Map<String, dynamic> json) => Zone(
     id: json[JsonKeys.id] as String,
     radius: (json[JsonKeys.radius] as num).toDouble(),
@@ -155,6 +163,7 @@ class Zone {
     repeatInitialTrigger: json[JsonKeys.repeatInitialTrigger] as bool? ?? false,
   );
 
+  /// This zone as JSON, for example to store it. See [Zone.fromJson].
   Map<String, dynamic> toJson() => {
     JsonKeys.id: id,
     JsonKeys.radius: radius,

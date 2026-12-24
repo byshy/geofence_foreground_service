@@ -1,6 +1,8 @@
 ## Unreleased
 * iOS: with `highAccuracy` (the default) the app keeps running after iOS relaunched it for a zone, once `startGeofencingService` is called again. Previously iOS suspended it about 10 seconds after the event, although the plugin had asked for continuous locations. The service now also monitors significant location changes, which can launch a terminated app too. This uses more battery after such a relaunch, until `stopGeofencingService` is called
 * iOS: `setPluginRegistrantCallback` now also starts listening for zone events. With the UIScene life cycle iOS can launch a terminated app without a scene, so no Flutter engine registers the plugin, and the event that launched the app was lost. Call it in `application(_:didFinishLaunchingWithOptions:)`; the README now recommends this for every iOS app
+* Docs: how to [leave the location permissions out of an Android build](https://github.com/byshy/geofence_foreground_service#leaving-the-permissions-out-of-a-build-android) that does not use geofencing, and dartdoc for the rest of the public API
+* Example: it shows its messages when a permission is missing. Previously it threw an error instead
 
 ## 1.8.0
 * Dart/Android/iOS: new `getGeofenceZoneIds`, which returns the ids of the zones being monitored, including ones added in earlier runs of the app. It throws a `PlatformException` when it fails
