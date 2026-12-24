@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:developer';
-import 'package:flutter/material.dart';
+
 import 'package:geofence_foreground_service/constants/geofence_event_type.dart';
 import 'package:geofence_foreground_service/constants/location_update_mode.dart';
 import 'package:geofence_foreground_service/exports.dart';
 import 'package:geofence_foreground_service/geofence_foreground_service.dart';
 import 'package:geofence_foreground_service/models/notification_icon_data.dart';
 import 'package:geofence_foreground_service/models/zone.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 @pragma('vm:entry-point')
@@ -188,8 +189,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     final started = await GeofenceForegroundService().startGeofencingService(
       contentTitle: 'Test app is running in the background',
-      contentText:
-          'Test app will be running to ensure seamless integration with ops team',
+      contentText: 'Test app will be running to ensure seamless integration with ops team',
       notificationChannelId: 'com.app.geofencing_notifications_channel',
       serviceId: 525600,
       isInDebugMode: true,

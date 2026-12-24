@@ -2,11 +2,11 @@
 // simulator sees which test runs, where the device is, which zones are
 // registered and every event as it arrives.
 
-import 'package:flutter/material.dart';
 import 'package:geofence_foreground_service/constants/location_update_mode.dart';
 import 'package:geofence_foreground_service/geofence_foreground_service.dart';
 import 'package:geofence_foreground_service/models/notification_icon_data.dart';
 import 'package:geofence_foreground_service/models/zone.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DeviceTestStatus extends ChangeNotifier {
   int testNumber = 0;

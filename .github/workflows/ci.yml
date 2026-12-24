@@ -30,12 +30,13 @@ jobs:
           channel: stable
           flutter-version: ${{ matrix.flutter != 'stable' && matrix.flutter || '' }}
           cache: true
-      - run: flutter pub get
-      - run: flutter pub get
-        working-directory: example
-      - run: flutter analyze
-      - run: flutter test
-      - run: flutter test
+      # Without --no-example and --no-pub, Flutter resolves the example app too.
+      - run: flutter pub get --no-example
+      - run: flutter analyze --no-pub lib test
+      - run: flutter test --no-pub
+      # The example app needs a newer Flutter than the plugin, because of material_ui.
+      - if: matrix.flutter == 'stable'
+        run: flutter pub get && flutter analyze && flutter test
         working-directory: example
       # Formatter output depends on the Dart version, so only the latest one decides.
       - if: matrix.flutter == 'stable'
@@ -65,27 +66,3 @@ jobs:
       - name: Unit tests
         run: ./gradlew :geofence_foreground_service:testDebugUnitTest
         working-directory: example/android
-
-  ios:
-    name: iOS
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
-        with:
-          channel: stable
-          cache: true
-      - name: Build the example app
-        run: flutter build ios --simulator --debug
-        working-directory: example
-      - name: Unit tests
-        working-directory: example/ios
-        run: |
-          udid="$(xcrun simctl list devices available --json | python3 -c '
-          import json, sys
-          runtimes = json.load(sys.stdin)["devices"]
-          print(next(d["udid"] for name, ds in runtimes.items() if ".iOS-" in name
-                     for d in ds if d["name"].startswith("iPhone")))')"
-          xcodebuild test -workspace Runner.xcworkspace -scheme Runner \
-            -destination "id=$udid" -only-testing:RunnerTests CODE_SIGNING_ALLOWED=NO

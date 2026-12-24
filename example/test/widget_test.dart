@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geofence_foreground_service/geofence_foreground_service_platform_interface.dart';
 import 'package:geofence_foreground_service/geofencing.dart';
 import 'package:geofence_foreground_service_example/main.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
 const _denied = 0;
