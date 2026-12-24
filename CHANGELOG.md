@@ -1,3 +1,6 @@
+## Unreleased
+* iOS: with `highAccuracy` (the default) the app keeps running after iOS relaunched it for a zone, once `startGeofencingService` is called again. Previously iOS suspended it about 10 seconds after the event, although the plugin had asked for continuous locations. The service now also monitors significant location changes, which can launch a terminated app too. This uses more battery after such a relaunch, until `stopGeofencingService` is called
+
 ## 1.8.0
 * Dart/Android/iOS: new `getGeofenceZoneIds`, which returns the ids of the zones being monitored, including ones added in earlier runs of the app. It throws a `PlatformException` when it fails
 * Dart: new `geofencing.dart`, which exports the whole public API in one import. The existing imports keep working

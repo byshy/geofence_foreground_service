@@ -422,6 +422,10 @@ back. To stop geofencing completely, call `removeAllGeoFences` as well.
   yet (no location fix), the plugin asks again on every location update and every 2 seconds, up to
   10 times (the timer covers `LocationUpdateMode.off`). Past that, no initial event is reported and
   later `enter` and `exit` events still arrive.
+- On iOS, call `startGeofencingService` on every start of the app, also when iOS started it in the
+  background. With `highAccuracy` the app then keeps running and getting locations. Without the call,
+  or with `balanced` or `off`, iOS suspends it about 10 seconds after the event. With `highAccuracy` iOS
+  can also launch a terminated app after it moved about 500 meters. `stopGeofencingService` ends both.
 - On **Android 12+** the system does not let a killed service restart itself from the background,
   so the foreground notification and location updates only come back with the next geofence
   transition or when the app is opened. Geofence registrations themselves are unaffected.

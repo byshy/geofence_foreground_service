@@ -385,6 +385,18 @@ extension GeofenceForegroundServicePlugin: GeofenceHostApi {
             locationManager.startUpdatingLocation()
         }
 
+        // iOS denies a relaunched app the assertion that keeps it running for continuous updates,
+        // and suspends it about 10 seconds after the event. It grants the assertion when the app
+        // also monitors significant changes, but not with the accuracy and distance filter of
+        // `balanced`. Significant changes can also relaunch a terminated app themselves.
+        if request.locationUpdateMode == .highAccuracy,
+           CLLocationManager.significantLocationChangeMonitoringAvailable() {
+            locationManager.startMonitoringSignificantLocationChanges()
+        } else {
+            // Outlives the app, so an earlier run may have left it on.
+            locationManager.stopMonitoringSignificantLocationChanges()
+        }
+
         return true
     }
 
@@ -392,6 +404,7 @@ extension GeofenceForegroundServicePlugin: GeofenceHostApi {
         locationManager.allowsBackgroundLocationUpdates = false
         locationManager.pausesLocationUpdatesAutomatically = true
         locationManager.stopUpdatingLocation()
+        locationManager.stopMonitoringSignificantLocationChanges()
         clearPendingInitialStates()
         return true
     }
