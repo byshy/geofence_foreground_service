@@ -15,9 +15,16 @@ public class GeofenceForegroundServicePlugin: NSObject, FlutterPlugin {
 
     private static var flutterPluginRegistrantCallback: FlutterPluginRegistrantCallback?
 
+    /// Call this in `application(_:didFinishLaunchingWithOptions:)`.
+    ///
+    /// Registers the app's plugins with the engines that run background triggers, and starts
+    /// listening for zone events. When iOS launches the app for a zone it may not connect a scene.
+    /// With the UIScene life cycle no Flutter engine then registers this plugin, and without a
+    /// location manager delegate the event would be lost.
     @objc
     public static func setPluginRegistrantCallback(_ callback: @escaping FlutterPluginRegistrantCallback) {
         flutterPluginRegistrantCallback = callback
+        _ = shared
     }
 
     /// The one instance every Flutter engine in the process talks to: the app's and the headless

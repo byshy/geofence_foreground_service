@@ -134,6 +134,20 @@ platform :ios, '13.0'
 ```
 - Turn on the `Location updates` and `Background fetch` capabilities from XCode
   ![iOS capabilities](https://raw.githubusercontent.com/byshy/geofence_foreground_service/main/assets/images/ios_setup_steps.png)
+- In `ios/Runner/AppDelegate.swift`, call `setPluginRegistrantCallback` when the app launches:
+
+```swift
+import geofence_foreground_service
+
+// in application(_:didFinishLaunchingWithOptions:), before the return
+GeofenceForegroundServicePlugin.setPluginRegistrantCallback { registry in
+  GeneratedPluginRegistrant.register(with: registry)
+}
+```
+
+  Keep it there even if your app registers its plugins in `didInitializeImplicitFlutterEngine`. iOS
+  can launch a terminated app for a zone without a scene. That method is then not called, and without
+  this call the event is lost. It also makes your other plugins available in the background handler.
 
 ## Full example
 
@@ -271,18 +285,8 @@ reached, remove a zone before you add the next one.
 An event that happened before its zone was removed can still be waiting for its turn, and is then
 delivered after the removal.
 
-On iOS, to use **other** plugins in the handler, the app has to register them for background engines.
-Plugins that do not need registration, and this one, work without it:
-
-```swift
-// AppDelegate.swift
-import geofence_foreground_service
-
-// in application(_:didFinishLaunchingWithOptions:)
-GeofenceForegroundServicePlugin.setPluginRegistrantCallback { registry in
-  GeneratedPluginRegistrant.register(with: registry)
-}
-```
+On iOS, **other** plugins work in the handler only if the app calls `setPluginRegistrantCallback`, as
+shown in the [iOS setup](#-ios-setup).
 
 ## Knowing the starting state
 
