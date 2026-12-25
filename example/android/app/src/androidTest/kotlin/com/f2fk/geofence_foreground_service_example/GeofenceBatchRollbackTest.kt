@@ -32,9 +32,7 @@ class GeofenceBatchRollbackTest {
 
     @Before
     fun setUp() {
-        listOf("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION").forEach {
-            instrumentation.uiAutomation.grantRuntimePermission(context.packageName, "android.permission.$it")
-        }
+        instrumentation.grantLocationPermissions()
         instrumentation.runOnMainSync {
             engine = FlutterEngine(context)
             plugin = engine.plugins.get(GeofenceForegroundServicePlugin::class.java)
@@ -79,6 +77,7 @@ class GeofenceBatchRollbackTest {
         expirationDurationMs = expiresInMs,
         polygonMarginMeters = 0.0,
         initialTrigger = 1,
+        repeatInitialTrigger = false,
     )
 
     // No triggers: passes argument parsing and is rejected when the geofence is built.

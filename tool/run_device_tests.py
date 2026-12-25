@@ -110,11 +110,15 @@ class Android:
         safe = answer.replace("'", '').replace('"', '')
         self.adb('shell', f"run-as {ANDROID_PACKAGE} sh -c 'echo \"{safe}\" > {path}'")
 
+    def sdk(self):
+        return int(self.adb('shell', 'getprop', 'ro.build.version.sdk'))
+
     def grant(self):
-        permissions = ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION',
-                       'ACCESS_BACKGROUND_LOCATION']
-        # A runtime permission since Android 13. Granting it on older versions fails.
-        if int(self.adb('shell', 'getprop', 'ro.build.version.sdk')) >= 33:
+        permissions = ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION']
+        # Granting a permission that the Android version does not have fails.
+        if self.sdk() >= 29:
+            permissions.append('ACCESS_BACKGROUND_LOCATION')
+        if self.sdk() >= 33:
             permissions.append('POST_NOTIFICATIONS')
         for permission in permissions:
             self.adb('shell', 'pm', 'grant', ANDROID_PACKAGE, f'android.permission.{permission}')
@@ -191,6 +195,8 @@ class Android:
         # Play services' own geofencer requests carry the app as WorkSource but are not the app's.
         lines = [l.strip() for l in dump.splitlines()
                  if f'+client ' in l and f'/{ANDROID_PACKAGE}/' in l and l.strip()[:18] > self.marked_at]
+        if '+client ' not in dump:
+            return self._location_request_from_statistics(dump, mode)
         if mode == 'off':
             return 'ok' if not lines else f'unexpected requests: {lines}'
         wanted = {'highAccuracy': ('HIGH_ACCURACY', '20s'), 'balanced': ('BALANCED', '1m')}[mode]
@@ -198,13 +204,35 @@ class Android:
             return 'ok'
         return f'no {wanted} request in {lines}'
 
+    def _location_request_from_statistics(self, dump, mode):
+        """For old Play services (seen in 20.24), which list only totals per app and priority."""
+        # The geofencer's own requests have a third entry in the brackets, so they do not match.
+        active = re.findall(r'max (\d+)/\S+ .*\[' + re.escape(ANDROID_PACKAGE)
+                            + r', PRIORITY_(\w+)\] .*Active: true', dump)
+        if mode == 'off':
+            return 'ok' if not active else f'unexpected requests: {active}'
+        wanted = {'highAccuracy': ('20', 'HIGH_ACCURACY'),
+                  'balanced': ('60', 'BALANCED_POWER_ACCURACY')}[mode]
+        return 'ok' if wanted in active else f'no {wanted} request in {active}'
+
     def background(self):
         self.adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
         return 'ok'
 
-    def foreground(self):
-        self.adb('shell', 'monkey', '-p', ANDROID_PACKAGE, '-c',
+    def has_old_play_services(self):
+        """Whether adding a zone again makes Play services report enter again. Seen in versions
+        from 2020 and 2021 (20.18, 20.24, 21.45), not in 26.49."""
+        version = re.search(r'versionName=(\d+)',
+                            self.adb('shell', 'dumpsys', 'package', 'com.google.android.gms'))
+        return version is not None and int(version[1]) < 22
+
+    def launch(self, package):
+        # Without --pct-syskeys, monkey fails on emulators that have no physical keys.
+        self.adb('shell', 'monkey', '-p', package, '--pct-syskeys', '0', '-c',
                  'android.intent.category.LAUNCHER', '1')
+
+    def foreground(self):
+        self.launch(ANDROID_PACKAGE)
         return 'ok'
 
 
@@ -302,7 +330,10 @@ class AndroidScenarios(Scenarios):
     def log(self):
         # Only lines written since the scenario started: some phones (Samsung) do not let
         # `logcat -c` clear the log, so older runs' lines would still be there.
-        return self.device.adb('logcat', '-d', '-T', self.since, '-s', 'flutter:I', check=False)
+        # Filtered here because `logcat -T` finds nothing on Android 9 after a reboot, when the
+        # log starts with lines from before the clock was set.
+        log = self.device.adb('logcat', '-d', '-s', 'flutter:I', check=False)
+        return '\n'.join(line for line in log.splitlines() if line[:18] >= self.since)
 
     def mark_log(self):
         self.since = self.device.adb('shell', "date '+%m-%d %H:%M:%S.000'").strip()
@@ -329,6 +360,10 @@ class AndroidScenarios(Scenarios):
         dump = self.device.adb('shell', 'dumpsys', 'activity', 'service',
                                'com.google.android.gms/com.google.android.location.internal.'
                                'GoogleLocationManagerService', check=False)
+        if 'GeofenceRequest(' not in dump:
+            # Old Play services (seen in 20.24 and 21.45) print the number.
+            count = re.search(r'Package: ' + re.escape(ANDROID_PACKAGE) + r', count: (\d+)', dump)
+            return int(count[1]) if count else 0
         requests = [line for line in dump.splitlines()
                     if ANDROID_PACKAGE in line and 'GeofenceRequest(' in line]
         # The dump lists each request in more than one section.
@@ -356,16 +391,21 @@ class AndroidScenarios(Scenarios):
             return False
         for permission in ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION']:
             self.device.adb('shell', 'pm', 'grant', MAPS, f'android.permission.{permission}')
-        self.device.adb('shell', 'monkey', '-p', MAPS, '-c', 'android.intent.category.LAUNCHER',
-                        '1')
+        self.device.launch(MAPS)
         return True
 
     def pid(self):
         return self.device.adb('shell', 'pidof', ANDROID_PACKAGE, check=False).strip()
 
+    def crash_command(self):
+        if self.device.sdk() >= 28:
+            return f'am crash {ANDROID_PACKAGE}'
+        # "am crash" leaves the process running on Android 8. This works on emulators only.
+        return f'su 0 kill -9 $(pidof {ANDROID_PACKAGE})'
+
     def kill(self):
         before = self.pid()
-        self.device.adb('shell', 'am', 'crash', ANDROID_PACKAGE)
+        self.device.adb('shell', self.crash_command())
         time.sleep(5)
         # Android may start a new process for the sticky service, without the app's UI.
         after = self.pid()
@@ -414,7 +454,9 @@ class AndroidScenarios(Scenarios):
         task = re.search(r'taskId=(\d+): ' + re.escape(ANDROID_PACKAGE), stacks)
         if not task:
             return self.check(f'{name}: the app is among the recent ones', False)
-        self.device.adb('shell', 'am', 'stack', 'remove', task[1])
+        # Before Android 11 a stack has a number of its own, printed above its tasks.
+        stack = re.findall(r'^Stack id=(\d+)', stacks[:task.start()], re.M)
+        self.device.adb('shell', 'am', 'stack', 'remove', stack[-1] if stack else task[1])
         gone = False
         for _ in range(15):  # takes up to 10 seconds
             time.sleep(2)
@@ -429,7 +471,7 @@ class AndroidScenarios(Scenarios):
             foreground = f'dumpsys activity services {ANDROID_PACKAGE} | grep -q isForeground=true'
             subprocess.Popen([ADB, '-s', self.device.serial, 'shell',
                               f'while {foreground}; do sleep 0.1; done; '
-                              f'am crash {ANDROID_PACKAGE}'],
+                              + self.crash_command()],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.check(f'{name}: zones still trigger the handler', self.enters('keep'))
         self.wait_for(self.log, 'SCENARIO_SLID', 60)
@@ -492,12 +534,19 @@ class AndroidScenarios(Scenarios):
         # "expires" ends 120 s after it was added. Restored with its full time it would
         # still be alive here; restored with the time it had left it is gone.
         time.sleep(max(0, ready + 150 - time.time()))
+        # An emulator starts at its default location, inside the zones, so it can report enter
+        # while it boots. "expires" may still do that; from here on it may not.
+        early = self.log().count('SCENARIO_EVENT expires:enter')
         self.check('reboot: zones are re-registered', self.enters('keep'))
         time.sleep(30)
         self.check('reboot: an expiring zone keeps only the time it had left',
-                   'SCENARIO_EVENT expires:enter' not in self.log())
+                   self.log().count('SCENARIO_EVENT expires:enter') == early)
 
     def revoked(self):
+        if self.device.sdk() < 29:
+            print('@@SCENARIO SKIP permission revoked: there is no background location '
+                  'permission before Android 10', flush=True)
+            return
         if not self.fresh_install():
             return self.check('permission revoked: setup', False)
         self.device.adb('shell', 'pm', 'revoke', ANDROID_PACKAGE,
@@ -590,6 +639,10 @@ def main():
     host = Android(device, network) if platform == 'android' else IOS(device)
     command = ['flutter', 'test', 'integration_test/device_test.dart', '-d', device,
                '--dart-define=GEOFENCE_DEVICE_TESTS=true', *extra]
+    if platform == 'android' and host.has_old_play_services():
+        print('@@HOST-NOTE old Google Play services: they report enter again when a zone is added '
+              'again, so that check is left out', flush=True)
+        command.append('--dart-define=GEOFENCE_OLD_PLAY_SERVICES=true')
     try:
         sys.exit(run_suite(host, command))
     finally:

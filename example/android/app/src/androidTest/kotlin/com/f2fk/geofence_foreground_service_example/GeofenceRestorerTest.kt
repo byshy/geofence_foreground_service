@@ -1,8 +1,8 @@
 package com.f2fk.geofence_foreground_service_example
 
-import android.Manifest
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
 import com.f2fk.geofence_foreground_service.GeofenceRegistrar
@@ -35,14 +35,15 @@ class GeofenceRestorerTest {
 
     @Before
     fun setUp() {
-        val automation = instrumentation.uiAutomation
-        listOf(
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_BACKGROUND_LOCATION,
-        ).forEach { automation.grantRuntimePermission(context.packageName, it) }
+        instrumentation.grantLocationPermissions()
+        // "cmd location" does not exist before Android 10.
+        val enableLocation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            "cmd location set-location-enabled true"
+        } else {
+            "settings put secure location_mode 3"
+        }
         ParcelFileDescriptor.AutoCloseInputStream(
-            automation.executeShellCommand("cmd location set-location-enabled true")
+            instrumentation.uiAutomation.executeShellCommand(enableLocation)
         ).use { it.readBytes() }
 
         prefs.edit().clear().commit()
@@ -75,7 +76,6 @@ class GeofenceRestorerTest {
         assertFalse(isStored())
         assertFalse(ZONE_ID in SharedPreferenceHelper.getRegisteredGeofenceZoneIds(context))
         assertFalse(prefs.contains(REGISTERED_AT_KEY))
-        assertFalse(prefs.contains("request_code_$ZONE_ID"))
     }
 
     @Test

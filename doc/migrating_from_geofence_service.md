@@ -31,8 +31,8 @@ only need quick updates while the app is open, `geofence_service`'s author recom
 
 ## Requirements
 
-Flutter 3.44, Android 10 (`minSdk` 29) and iOS 13 or newer. You also need the background location
-permission ("Always" on iOS), which `geofence_service` did not need. Request it with
+Flutter 3.44, Android 8.0 (`minSdk` 26) and iOS 13 or newer. You also need the background location
+permission ("Always" on iOS, none before Android 10), which `geofence_service` did not need. Request it with
 [permission_handler](https://pub.dev/packages/permission_handler).
 
 ## API mapping

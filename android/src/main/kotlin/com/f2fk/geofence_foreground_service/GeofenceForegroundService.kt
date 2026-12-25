@@ -20,6 +20,7 @@ import android.util.Log
 import android.content.pm.ServiceInfo
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
@@ -488,7 +489,10 @@ class GeofenceForegroundService : Service() {
 
         try {
             // Start the service in the foreground with the notification
-            startForeground(serviceId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            // ServiceCompat leaves the type out before Android 10, which does not have it.
+            ServiceCompat.startForeground(
+                this, serviceId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            )
         } catch (e: Exception) {
             if (isForegroundStartNotAllowed(e)) {
                 Log.w("GeofenceService", "Not allowed to start in the foreground from the background; stopping", e)
@@ -550,7 +554,9 @@ class GeofenceForegroundService : Service() {
 
         val placeholderId = 500_000 + (packageName.hashCode() and 0x7FFF) + 1
         try {
-            startForeground(placeholderId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            ServiceCompat.startForeground(
+                this, placeholderId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            )
             isForegroundStarted = true
         } catch (e: Exception) {
             // e.g. SecurityException when the location permission was revoked; the typeless

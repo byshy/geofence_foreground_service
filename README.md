@@ -88,7 +88,7 @@ attendance, deliveries, reminders, arrival notifications.
 
 Use something else when you need:
 
-- **Android 9 or older.** This plugin needs Android 10 (`minSdk` 29).
+- **Android 7 or older.** This plugin needs Android 8.0 (`minSdk` 26).
   [native_geofence](https://pub.dev/packages/native_geofence) supports API 23.
 - **Continuous location tracking**, such as recording a route.
   [flutter_background_geolocation](https://pub.dev/packages/flutter_background_geolocation) does that.
@@ -114,7 +114,7 @@ Coming from the discontinued `geofence_service`? See the
   If you want to customise the service declaration, declaring it in your own manifest overrides
   the plugin's. To ship a build without them, see
   [Leaving the permissions out of a build](#leaving-the-permissions-out-of-a-build-android).
-- Make sure the `minSdkVersion` in the `app/build.gradle` file is 29+
+- Make sure the `minSdkVersion` in the `app/build.gradle` file is 26+
 - Your app needs `compileSdk` 36 or newer (Flutter's default `flutter.compileSdkVersion` is 36).
 - Flutter 3.44 or newer. The plugin uses Android's built-in Kotlin and doesn't apply the Kotlin
   Gradle Plugin. It works with apps on AGP 8, and with AGP 9 whether `android.builtInKotlin` is
@@ -313,7 +313,7 @@ It is delivered through the same `handleTrigger` callback as any other transitio
 
 Android reports this only for a zone it does not monitor yet. If you add a zone again with the same id,
 it stays silent, even if the device is inside. Pass `repeatInitialTrigger: true` to get the event then
-too. iOS always reports it.
+too. iOS always reports it, and so do versions of Google Play services from 2020 and 2021.
 
 ## Reducing battery use (Android)
 
@@ -477,8 +477,12 @@ them. Do not call `startGeofencingService` or add zones in such a build: geofenc
   Its zones then come back when the app is next opened.
 - If the user force stops the app in the Android settings, Google Play services removes its zones. Add
   them again when the app is opened.
-- The background location permission is required on Android. If it is revoked, the service stops
-  and posts a "Permission Required" notification.
+- The background location permission is required on Android 10 and newer. If it is revoked, the
+  service stops and posts a "Permission Required" notification. Android 8 and 9 do not have it: the
+  location permission includes the background there.
+- On Android, Google Play services refuses to add zones while the location, or **Google Location
+  Accuracy** in the location settings, is off. Adding a zone then returns `false`, and the log says
+  `1000` (`GEOFENCE_NOT_AVAILABLE`). Ask the user to turn it on. It is off on a new emulator.
 - Methods that return a `bool` resolve to `false` (and log the reason with `dart:developer`) instead of throwing, both
   for invalid input and when the platform call fails, for example because of a missing permission
   or the zone limit.

@@ -113,7 +113,7 @@ object GeofenceRegistrar {
             geofence,
             initialTriggerFor(zone.initialTrigger, restoring)
         ).build()
-        val pendingIntent = pendingIntent(context, zone.zoneId)
+        val pendingIntent = pendingIntent(context)
 
         val registeredAtMs = if (restoring != null) restoring.registeredAtMs else System.currentTimeMillis()
         GeofenceCalls.run(
@@ -146,12 +146,13 @@ object GeofenceRegistrar {
         Intent(context, GeofenceForegroundService::class.java)
             .putExtra(context.extraNameGen(Constants.geofenceAction), GeofenceServiceAction.TRIGGER.toString())
 
-    // The request code must be stable per zone so each registration owns its PendingIntent;
-    // requestCode 0 with identical Intents would collapse under FLAG_UPDATE_CURRENT.
-    private fun pendingIntent(context: Context, zoneId: String): PendingIntent =
+    // One for all zones: the event itself names the zones it is for. Old versions of Play services
+    // (seen in 2020 and 2021 ones) accept only 5 different PendingIntents from an app, so with one
+    // per zone only 5 zones could be added there.
+    private fun pendingIntent(context: Context): PendingIntent =
         PendingIntent.getForegroundService(
             context,
-            SharedPreferenceHelper.getOrCreateRequestCode(context, zoneId),
+            0,
             triggerIntent(context),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
         )

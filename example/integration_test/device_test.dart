@@ -33,6 +33,9 @@ const _enabled = bool.fromEnvironment('GEOFENCE_DEVICE_TESTS');
 /// none of its own. Pass --dart-define=GEOFENCE_NETWORK_LOCATION=true on a real
 /// phone, or on an emulator to have the runner fake it.
 const _hasNetworkLocation = bool.fromEnvironment('GEOFENCE_NETWORK_LOCATION');
+
+/// Set by the runner when the device's Play services are from 2021 or older.
+const _oldPlayServices = bool.fromEnvironment('GEOFENCE_OLD_PLAY_SERVICES');
 const _portName = 'geofence_device_test';
 
 // Zones sit on [_inside]. [_outside] is about 2 km north of it.
@@ -576,7 +579,8 @@ void main() {
     if (Platform.isAndroid) {
       expect(await _service.addGeofenceZone(zone: _zone('again-1')), isTrue);
       await Future<void>.delayed(_quietPeriod);
-      expect(_count('again-1:enter'), 1);
+      // Versions of Play services from 2020 and 2021 report enter again here.
+      if (!_oldPlayServices) expect(_count('again-1:enter'), 1);
     }
     _received.clear();
     expect(

@@ -18,8 +18,6 @@ object SharedPreferenceHelper {
     private const val REGISTERED_GEOFENCE_ZONE_IDS_KEY = "registered_geofence_zone_ids"
     private const val IS_IN_DEBUG_MODE_KEY = "is_in_debug_mode"
     private const val STORED_ZONES_KEY = "stored_zones"
-    private const val NEXT_REQUEST_CODE_KEY = "next_request_code"
-    private const val REQUEST_CODE_KEY_PREFIX = "request_code_"
     private const val REGISTERED_AT_KEY_PREFIX = "registered_at_"
     private const val SERVICE_ACTIVE_KEY = "service_active"
     private const val LOCATION_UPDATE_MODE_KEY = "location_update_mode"
@@ -100,7 +98,6 @@ object SharedPreferenceHelper {
         prefs.edit()
             .putString(STORED_ZONES_KEY, zones.toString())
             .putStringSet(REMOVED_ZONE_IDS_KEY, getRemovedZoneIds(ctx) + zoneId)
-            .remove(REQUEST_CODE_KEY_PREFIX + zoneId)
             .remove(REGISTERED_AT_KEY_PREFIX + zoneId)
             .apply()
     }
@@ -115,7 +112,7 @@ object SharedPreferenceHelper {
                 getRemovedZoneIds(ctx) + getStoredZones(ctx).keys + getRegisteredGeofenceZoneIds(ctx)
             )
         prefs.all.keys
-            .filter { it.startsWith(REQUEST_CODE_KEY_PREFIX) || it.startsWith(REGISTERED_AT_KEY_PREFIX) }
+            .filter { it.startsWith(REGISTERED_AT_KEY_PREFIX) }
             .forEach { editor.remove(it) }
         editor.apply()
     }
@@ -161,20 +158,6 @@ object SharedPreferenceHelper {
             result[id] = zones.getString(id)
         }
         return result
-    }
-
-    /**
-     * A stable, collision-free PendingIntent request code per zone. `String.hashCode()` can
-     * collide between two zones, which would make one registration silently replace the other.
-     */
-    @Synchronized
-    fun getOrCreateRequestCode(ctx: Context, zoneId: String): Int {
-        val prefs = ctx.prefs()
-        val key = REQUEST_CODE_KEY_PREFIX + zoneId
-        if (prefs.contains(key)) return prefs.getInt(key, 0)
-        val next = prefs.getInt(NEXT_REQUEST_CODE_KEY, 1)
-        prefs.edit().putInt(key, next).putInt(NEXT_REQUEST_CODE_KEY, next + 1).apply()
-        return next
     }
 
     // ---- Whether the user asked for the service to be running -------------------------------
