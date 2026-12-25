@@ -16,6 +16,8 @@ The [changelog](../CHANGELOG.md) has the full list of changes. Coming from anoth
   use more battery. Pass `androidLocationInterval: const Duration(seconds: 20)` for the old interval.
 - **Android: a handler that throws or times out no longer drops the events behind it.** The failed event
   itself is still not run again.
+- **Android: `NotificationIconData.backgroundColor` now colors the notification icon.** It had no effect before,
+  so remove it if you set it and prefer the old look.
 - **Fakes and other platform implementations** that override `startGeofencingService` must add the
   `Duration? androidLocationInterval` parameter.
 - **Android 8.0 and 9 are supported.** You can lower `minSdk` to 26, but do not have to.
