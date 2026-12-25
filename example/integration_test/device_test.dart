@@ -753,6 +753,41 @@ void main() {
     onlyOn: Platform.isAndroid,
   );
 
+  _deviceTest(
+    'a new mode or interval is used at once, after a stop or without one',
+    () async {
+      addTearDown(() async {
+        await _service.stopGeofencingService();
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await _start();
+      });
+      Future<void> expectRequest(
+        LocationUpdateMode mode, {
+        int? seconds,
+        required bool stopFirst,
+      }) async {
+        await _host('mark');
+        if (stopFirst) {
+          expect(await _service.stopGeofencingService(), isTrue);
+        }
+        final interval = seconds == null ? null : Duration(seconds: seconds);
+        expect(await _start(mode: mode, interval: interval), isTrue);
+        await _host('location_request', [mode.name, ?seconds]);
+      }
+
+      const high = LocationUpdateMode.highAccuracy;
+      const balanced = LocationUpdateMode.balanced;
+      const off = LocationUpdateMode.off;
+      await expectRequest(high, seconds: 30, stopFirst: true);
+      await expectRequest(balanced, stopFirst: true);
+      await expectRequest(high, seconds: 20, stopFirst: false);
+      await expectRequest(off, stopFirst: false);
+      await expectRequest(high, seconds: 40, stopFirst: true);
+      await expectRequest(off, stopFirst: true);
+    },
+    onlyOn: Platform.isAndroid,
+  );
+
   _deviceTest('invalid input resolves to false instead of throwing', () async {
     final bad = <Zone>[
       _zone('zero-radius', radius: 0),
@@ -800,6 +835,23 @@ void main() {
     await _expectEvent('boom:enter');
     await _moveTo(_outside);
     await _expectEvent('boom:exit');
+  });
+
+  _deviceTest('a handler that throws does not drop the events that wait behind '
+      'it', () async {
+    // Both zones fire together and either can come first, so both throw.
+    const ids = ['boom-1', 'boom-2'];
+    for (final id in ids) {
+      _answers['$id:enter'] = ['throw'];
+    }
+    expect(
+      await _service.addGeofenceZones(zones: [for (final id in ids) _zone(id)]),
+      isTrue,
+    );
+    await _moveTo(_inside);
+    for (final id in ids) {
+      await _expectEvent('$id:enter');
+    }
   });
 
   _deviceTest('events carry the location of the transition', () async {

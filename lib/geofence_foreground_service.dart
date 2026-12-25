@@ -11,7 +11,7 @@ import 'models/zone.dart';
 ///
 /// Call [startGeofencingService] first, then add zones with [addGeofenceZone]
 /// or [addGeofenceZones]. The app must have been granted the location and
-/// background location permissions; the plugin does not request them.
+/// background location permissions; on Android the plugin does not request them.
 class GeofenceForegroundService {
   /// Returns the shared instance.
   factory GeofenceForegroundService() => _instance;
@@ -30,7 +30,7 @@ class GeofenceForegroundService {
   ///   - serviceId (int, optional): An optional ID for the geofencing service.
   ///   - notificationIconData ([NotificationIconData], optional): An optional object for specifying the icon used in the mandatory geofencing service foreground notification.
   ///   - locationUpdateMode ([LocationUpdateMode], optional): how much location work the service does while running. Defaults to [LocationUpdateMode.highAccuracy]; use [LocationUpdateMode.balanced] or [LocationUpdateMode.off] to save battery.
-  ///   - androidLocationInterval ([Duration], optional): how often the service asks for a location on Android with [LocationUpdateMode.highAccuracy]. Defaults to 5 seconds, and must be at least 1 second. A longer interval can save battery, but a zone that the device crosses between two locations gives no event. Ignored in the other modes and on iOS. Like the mode, it is applied when the service starts: to change it, stop the service first.
+  ///   - androidLocationInterval ([Duration], optional): how often the service asks for a location on Android with [LocationUpdateMode.highAccuracy]. Defaults to 5 seconds, and must be at least 1 second. A longer interval can save battery, but a zone that the device crosses between two locations gives no event. Ignored in the other modes and on iOS. To change it, or the mode, call this method again.
   /// Returns:
   ///   A `Future<bool>` that resolves to true if the service was started successfully; otherwise, false.
   Future<bool> startGeofencingService({
@@ -118,8 +118,7 @@ class GeofenceForegroundService {
 
   /// Adds a geofence zone for monitoring
   /// This method adds a geofence zone to be monitored by the geofencing service.
-  /// Each zone can have more than 1 coordinate, the plugin will calculate the center
-  /// and assign a geofence for it
+  /// A zone with several coordinates is monitored as the smallest circle that covers them.
   /// Parameters:
   ///   - zone (Zone, required): The geofence zone configuration to add.
   /// Returns: A `Future<bool>` that resolves to true if the zone was added successfully; otherwise, false.

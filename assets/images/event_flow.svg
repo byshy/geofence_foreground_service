@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" width="800" height="640" role="img" aria-labelledby="t d">
+<title id="t">How an event reaches your code</title>
+<desc id="d">The device crosses a zone. On Android Google Play services tells the foreground service, which queues the event in WorkManager. On iOS Core Location tells the plugin, which queues it. Both start a new background isolate, one event at a time, that runs callbackDispatcher and your handler.</desc>
+<rect width="800" height="640" rx="20" fill="#0B1B33"/>
+<rect x="230" y="24" width="340" height="58" rx="14" fill="#132B4C" stroke="#2DD4BF" stroke-width="2"/>
+<text x="400" y="61" font-size="22" fill="#F1F6FC" text-anchor="middle" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">The device crosses a zone</text>
+<path d="M330 82L212.5 125.2" stroke="#AFC3DB" stroke-width="2.5" fill="none"/><path d="M205 128L213.3 119.4L216.9 129.2Z" fill="#AFC3DB"/>
+<path d="M470 82L587.5 125.2" stroke="#AFC3DB" stroke-width="2.5" fill="none"/><path d="M595 128L583.1 129.2L586.7 119.4Z" fill="#AFC3DB"/>
+<rect x="30" y="130" width="350" height="104" rx="14" fill="#132B4C" stroke="#2F527F" stroke-width="2"/>
+<text x="205" y="160" font-size="18" fill="#2DD4BF" text-anchor="middle" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Android</text>
+<text x="205" y="190" font-size="22" fill="#F1F6FC" text-anchor="middle" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Google Play services</text>
+<text x="205" y="218" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Geofencing API</text>
+<path d="M205 234L205.0 260.0" stroke="#AFC3DB" stroke-width="2.5" fill="none"/><path d="M205 268L199.8 257.2L210.2 257.2Z" fill="#AFC3DB"/>
+<rect x="420" y="130" width="350" height="104" rx="14" fill="#132B4C" stroke="#2F527F" stroke-width="2"/>
+<text x="595" y="160" font-size="18" fill="#2DD4BF" text-anchor="middle" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">iOS</text>
+<text x="595" y="190" font-size="22" fill="#F1F6FC" text-anchor="middle" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Core Location</text>
+<text x="595" y="218" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">region monitoring</text>
+<path d="M595 234L595.0 260.0" stroke="#AFC3DB" stroke-width="2.5" fill="none"/><path d="M595 268L589.8 257.2L600.2 257.2Z" fill="#AFC3DB"/>
+<rect x="30" y="270" width="350" height="84" rx="14" fill="#132B4C" stroke="#2F527F" stroke-width="2"/>
+<text x="205" y="304" font-size="22" fill="#F1F6FC" text-anchor="middle" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Foreground service</text>
+<text x="205" y="334" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">queues it in WorkManager</text>
+<rect x="420" y="270" width="350" height="84" rx="14" fill="#132B4C" stroke="#2F527F" stroke-width="2"/>
+<text x="595" y="304" font-size="22" fill="#F1F6FC" text-anchor="middle" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">The plugin</text>
+<text x="595" y="334" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">queues it; iOS starts a closed app</text>
+<path d="M205 354L292.7 394.6" stroke="#AFC3DB" stroke-width="2.5" fill="none"/><path d="M300 398L288.0 398.2L292.4 388.7Z" fill="#AFC3DB"/>
+<path d="M595 354L507.3 394.6" stroke="#AFC3DB" stroke-width="2.5" fill="none"/><path d="M500 398L507.6 388.7L512.0 398.2Z" fill="#AFC3DB"/>
+<rect x="130" y="400" width="540" height="84" rx="14" fill="#132B4C" stroke="#2F527F" stroke-width="2"/>
+<text x="400" y="434" font-size="22" fill="#F1F6FC" text-anchor="middle" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">A new background isolate</text>
+<text x="400" y="464" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">one event at a time, in order</text>
+<path d="M400 484L400.0 510.0" stroke="#AFC3DB" stroke-width="2.5" fill="none"/><path d="M400 518L394.8 507.2L405.2 507.2Z" fill="#AFC3DB"/>
+<rect x="130" y="520" width="540" height="96" rx="14" fill="#132B4C" stroke="#2DD4BF" stroke-width="2"/>
+<text x="400" y="555" font-size="22" fill="#F1F6FC" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">callbackDispatcher()</text>
+<text x="400" y="588" font-size="20" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">your handler gets zoneId, type and location</text>
+</svg>

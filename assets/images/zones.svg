@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 418" width="800" height="418" role="img" aria-labelledby="t d">
+<title id="t">Zone types</title>
+<desc id="d">One coordinate is a circle with your radius. Several coordinates are monitored as the smallest circle that covers every point, optionally widened by polygonMarginMeters. A point outside the polygon but inside the circle is reported as inside.</desc>
+<rect width="800" height="418" rx="20" fill="#0B1B33"/>
+<text x="135" y="44" font-size="22" fill="#F1F6FC" text-anchor="middle" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Circle</text>
+<text x="400" y="44" font-size="22" fill="#F1F6FC" text-anchor="middle" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Polygon</text>
+<text x="665" y="44" font-size="22" fill="#F1F6FC" text-anchor="middle" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Polygon + margin</text>
+<circle cx="135" cy="165" r="92" fill="#2DD4BF" fill-opacity=".14" stroke="#2DD4BF" stroke-width="3" />
+<path d="M135 165H227" stroke="#F1F6FC" stroke-width="2.5" stroke-dasharray="5 5"/>
+<circle cx="135" cy="165" r="7" fill="#F1F6FC" stroke="#0B1B33" stroke-width="3"/>
+<text x="181" y="154" font-size="19" fill="#F1F6FC" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">radius</text>
+<circle cx="400" cy="165" r="92" fill="#2DD4BF" fill-opacity=".14" stroke="#2DD4BF" stroke-width="3" />
+<path d="M311.1 141.2L392.0 73.4L405.0 147.0L486.5 133.5L423.8 253.9Z" fill="#C4B5FD" fill-opacity=".35" stroke="#C4B5FD" stroke-width="2.5"/><circle cx="311.1" cy="141.2" r="6" fill="#C4B5FD" stroke="#0B1B33" stroke-width="3"/><circle cx="392.0" cy="73.4" r="6" fill="#C4B5FD" stroke="#0B1B33" stroke-width="3"/><circle cx="405" cy="147" r="6" fill="#C4B5FD" stroke="#0B1B33" stroke-width="3"/><circle cx="486.5" cy="133.5" r="6" fill="#C4B5FD" stroke="#0B1B33" stroke-width="3"/><circle cx="423.8" cy="253.9" r="6" fill="#C4B5FD" stroke="#0B1B33" stroke-width="3"/>
+<circle cx="452" cy="112" r="8" fill="#FB923C" stroke="#0B1B33" stroke-width="3"/>
+<circle cx="665" cy="165" r="110" fill="#2DD4BF" fill-opacity=".14" stroke="#2DD4BF" stroke-width="3" />
+<circle cx="665" cy="165" r="85" fill="none" stroke="#AFC3DB" stroke-width="2" stroke-dasharray="6 6"/>
+<path d="M582.9 143.0L657.6 80.3L670.0 147.0L744.9 135.9L687.0 247.1Z" fill="#C4B5FD" fill-opacity=".35" stroke="#C4B5FD" stroke-width="2.5"/><circle cx="582.9" cy="143.0" r="6" fill="#C4B5FD" stroke="#0B1B33" stroke-width="3"/><circle cx="657.6" cy="80.3" r="6" fill="#C4B5FD" stroke="#0B1B33" stroke-width="3"/><circle cx="670" cy="147" r="6" fill="#C4B5FD" stroke="#0B1B33" stroke-width="3"/><circle cx="744.9" cy="135.9" r="6" fill="#C4B5FD" stroke="#0B1B33" stroke-width="3"/><circle cx="687.0" cy="247.1" r="6" fill="#C4B5FD" stroke="#0B1B33" stroke-width="3"/>
+<text x="135" y="304" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">one coordinate</text>
+<text x="400" y="304" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">smallest circle that</text>
+<text x="400" y="328" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">covers every point</text>
+<text x="665" y="304" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">the same circle, widened by</text>
+<text x="665" y="328" font-size="18" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">polygonMarginMeters</text>
+<path d="M30 352H770" stroke="#2F527F" stroke-width="1.5"/>
+<circle cx="60" cy="384" r="10" fill="#2DD4BF" fill-opacity=".25" stroke="#2DD4BF" stroke-width="2.5"/>
+<text x="80" y="391" font-size="19" fill="#F1F6FC" text-anchor="start" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">what the phone monitors</text>
+<circle cx="380" cy="384" r="9" fill="#FB923C" stroke="#0B1B33" stroke-width="3"/>
+<text x="398" y="391" font-size="19" fill="#F1F6FC" text-anchor="start" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">outside the polygon, reported as inside</text>
+</svg>

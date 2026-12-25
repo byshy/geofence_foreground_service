@@ -198,7 +198,14 @@ class Android:
         if '+client ' not in dump:
             return self._location_request_from_statistics(dump, mode, seconds)
         if mode == 'off':
-            return 'ok' if not lines else f'unexpected requests: {lines}'
+            if lines:
+                return f'unexpected requests: {lines}'
+            # Nor may a request from before the mark still be active.
+            changes = sorted(l.strip() for l in dump.splitlines()
+                             if re.search(r' [+-]client ', l) and f'/{ANDROID_PACKAGE}/' in l)
+            if changes and '+client ' in changes[-1]:
+                return f'still active: {changes[-1]}'
+            return 'ok'
         wanted = {'highAccuracy': ('HIGH_ACCURACY', f'@{seconds}s'), 'balanced': ('BALANCED', '1m')}[mode]
         if any(all(w in l for w in wanted) for l in lines):
             return 'ok'

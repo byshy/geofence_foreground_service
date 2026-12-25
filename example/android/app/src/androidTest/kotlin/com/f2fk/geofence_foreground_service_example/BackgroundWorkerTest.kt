@@ -30,7 +30,7 @@ class BackgroundWorkerTest {
     }
 
     @Test
-    fun failsFastWhenNoDartCallbackIsRegistered() {
+    fun givesUpFastWhenNoDartCallbackIsRegistered() {
         val worker = TestListenableWorkerBuilder<BackgroundWorker>(context)
             .setInputData(
                 workDataOf(
@@ -57,9 +57,10 @@ class BackgroundWorkerTest {
             return
         }
 
+        // Not a failure: WorkManager would also fail the events that wait behind this one.
         assertTrue(
-            "Expected failure but was $result",
-            result is ListenableWorker.Result.Failure
+            "Expected success but was $result",
+            result is ListenableWorker.Result.Success
         )
     }
 }

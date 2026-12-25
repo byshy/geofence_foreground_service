@@ -60,7 +60,7 @@ class BackgroundWorker(
     private val timeoutHandler = Handler(Looper.getMainLooper())
     private val timeoutRunnable = Runnable {
         Log.e(TAG, "Dart handler did not respond within $DART_RESPONSE_TIMEOUT_MS ms")
-        stopEngine(Result.failure())
+        giveUp()
     }
 
     private var completer: CallbackToFutureAdapter.Completer<Result>? = null
@@ -92,7 +92,7 @@ class BackgroundWorker(
             // executing it would throw and leave the returned future unresolved forever.
             if (callbackInfo == null) {
                 Log.e(TAG, "No Dart callback found for handle $callbackHandle; call startGeofencingService again")
-                stopEngine(Result.failure())
+                giveUp()
                 return@ensureInitializationCompleteAsync
             }
 
@@ -134,7 +134,15 @@ class BackgroundWorker(
         stopEngine(null)
     }
 
-    private fun stopEngine(result: Result?) {
+    /**
+     * Ends an event that could not be handled and is not tried again. Events are queued as a
+     * chain of work, and WorkManager fails everything that waits behind work that failed. So this
+     * finishes as a success, to let the next events run; only the debug notification shows the
+     * failure.
+     */
+    private fun giveUp() = stopEngine(Result.success(), debugResult = Result.failure())
+
+    private fun stopEngine(result: Result?, debugResult: Result = result ?: Result.failure()) {
         // The timeout, a Dart reply and onStopped can race; only the first one wins.
         if (isFinished) return
         isFinished = true
@@ -149,7 +157,7 @@ class BackgroundWorker(
                 zoneId,
                 payload,
                 fetchDuration,
-                result ?: Result.failure()
+                debugResult
             )
         }
 
@@ -177,7 +185,7 @@ class BackgroundWorker(
                     // No handler on the Dart side, or the handler threw.
                     val code = (e as? FlutterError)?.code
                     Log.e(TAG, "errorCode: $code, errorMessage: ${e.message}")
-                    stopEngine(Result.failure())
+                    giveUp()
                 }
             )
         }

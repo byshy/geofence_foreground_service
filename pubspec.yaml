@@ -11,6 +11,9 @@ topics:
   - location
   - background
   - geolocation
+screenshots:
+  - description: The example app on Android 16. The service's notification, and a debug notification for an enter event.
+    path: assets/screenshots/android_notifications.png
 
 environment:
   sdk: ^3.12.0

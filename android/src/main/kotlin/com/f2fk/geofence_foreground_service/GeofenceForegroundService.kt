@@ -64,8 +64,6 @@ class GeofenceForegroundService : Service() {
     }
 
     private lateinit var fusedLocationProviderClient: FusedLocationProviderClient
-    // Null when the app asked for no location updates (LocationUpdateMode.off).
-    private var locationRequest: LocationRequest? = null
     private lateinit var locationCallback: LocationCallback
 
     private var permissionReceiverRegistered: Boolean = false
@@ -101,28 +99,6 @@ class GeofenceForegroundService : Service() {
 
         fusedLocationProviderClient =
             LocationServices.getFusedLocationProviderClient(this)
-
-        locationRequest = when (SharedPreferenceHelper.getLocationUpdateMode(this)) {
-            "off" -> null
-            "balanced" -> LocationRequest.Builder(
-                Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-                TimeUnit.SECONDS.toMillis(60)
-            ).apply {
-                setMinUpdateDistanceMeters(100f)
-                setGranularity(Granularity.GRANULARITY_PERMISSION_LEVEL)
-            }.build()
-            // Play services checks geofences with the locations this asks for. With 20 seconds, as
-            // up to 1.8.0, a car drove through zones of 160 m without any event.
-            else -> LocationRequest.Builder(
-                Priority.PRIORITY_HIGH_ACCURACY,
-                SharedPreferenceHelper.getLocationIntervalMs(this)
-                    ?: TimeUnit.SECONDS.toMillis(5)
-            ).apply {
-                setMinUpdateDistanceMeters(100f)
-                setGranularity(Granularity.GRANULARITY_PERMISSION_LEVEL)
-                setWaitForAccurateLocation(true)
-            }.build()
-        }
 
         locationCallback = object : LocationCallback() {
             override fun onLocationResult(locationResult: LocationResult) {
@@ -579,8 +555,34 @@ class GeofenceForegroundService : Service() {
         return START_NOT_STICKY
     }
 
+    /** What the app asked for in its last start. Null for no location updates (LocationUpdateMode.off). */
+    private fun buildLocationRequest(): LocationRequest? =
+        when (SharedPreferenceHelper.getLocationUpdateMode(this)) {
+            "off" -> null
+            "balanced" -> LocationRequest.Builder(
+                Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+                TimeUnit.SECONDS.toMillis(60)
+            ).apply {
+                setMinUpdateDistanceMeters(100f)
+                setGranularity(Granularity.GRANULARITY_PERMISSION_LEVEL)
+            }.build()
+            // Play services checks geofences with the locations this asks for. With 20 seconds, as
+            // up to 1.8.0, a car drove through zones of 160 m without any event.
+            else -> LocationRequest.Builder(
+                Priority.PRIORITY_HIGH_ACCURACY,
+                SharedPreferenceHelper.getLocationIntervalMs(this)
+                    ?: TimeUnit.SECONDS.toMillis(5)
+            ).apply {
+                setMinUpdateDistanceMeters(100f)
+                setGranularity(Granularity.GRANULARITY_PERMISSION_LEVEL)
+                setWaitForAccurateLocation(true)
+            }.build()
+        }
+
     private fun subscribeToLocationUpdates() {
-        val request = locationRequest ?: return
+        // A start can reach a service that still runs, with the location updates of an earlier one.
+        // A new request replaces those; without one they have to be removed.
+        val request = buildLocationRequest() ?: return unsubscribeToLocationUpdates()
         if (ActivityCompat.checkSelfPermission(
                 this,
                 Manifest.permission.ACCESS_FINE_LOCATION

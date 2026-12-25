@@ -91,8 +91,9 @@ class Zone {
   /// Each entry that matches the device's state at the moment of adding the
   /// zone is reported: [GeofenceEventType.enter] fires if the device is already
   /// inside, [GeofenceEventType.exit] fires if it is already outside.
-  /// Passing both therefore always yields exactly one event, which lets an app
-  /// seed an inside/outside state without computing geometry itself.
+  /// Passing both therefore yields one event, which lets an app seed an
+  /// inside/outside state without computing geometry itself. None arrives for a
+  /// type that [triggers] leaves out, or when iOS finds no location in time.
   ///
   /// Defaults to `[initialTrigger]` as given to the constructor, which defaults
   /// to [GeofenceEventType.enter].

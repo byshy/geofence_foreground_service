@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 296" width="800" height="296" role="img" aria-labelledby="t d">
+<title id="t">Enter, dwell and exit</title>
+<desc id="d">A device moves through a zone. enter is reported when it comes in, dwell after it stayed for dwellLoiteringDelay (Android only), exit when it leaves.</desc>
+<rect width="800" height="296" rx="20" fill="#0B1B33"/>
+<rect x="190" y="36" width="400" height="174" rx="87" fill="#2DD4BF" fill-opacity=".14" stroke="#2DD4BF" stroke-width="3" stroke-dasharray="10 8"/>
+<text x="390" y="78" font-size="20" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">zone</text>
+<path d="M40 125H750" stroke="#F1F6FC" stroke-width="4" stroke-dasharray="2 11" stroke-linecap="round"/>
+<circle cx="190" cy="125" r="12" fill="#2DD4BF" stroke="#0B1B33" stroke-width="3"/>
+<circle cx="430" cy="125" r="12" fill="#C4B5FD" stroke="#0B1B33" stroke-width="3"/>
+<circle cx="590" cy="125" r="12" fill="#FB923C" stroke="#0B1B33" stroke-width="3"/>
+<path d="M740 125L760.0 125.0" stroke="#F1F6FC" stroke-width="2.5" fill="none"/><path d="M768 125L757.2 130.2L757.2 119.8Z" fill="#F1F6FC"/>
+<path d="M192 160V170H428V160" fill="none" stroke="#C4B5FD" stroke-width="2"/>
+<text x="334" y="192" font-size="18" fill="#C4B5FD" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">dwellLoiteringDelay</text>
+<text x="190" y="240" font-size="24" fill="#2DD4BF" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">enter</text>
+<text x="190" y="268" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Android, iOS</text>
+<text x="430" y="240" font-size="24" fill="#C4B5FD" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">dwell</text>
+<text x="430" y="268" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Android only</text>
+<text x="590" y="240" font-size="24" fill="#FB923C" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">exit</text>
+<text x="590" y="268" font-size="19" fill="#AFC3DB" text-anchor="middle" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Android, iOS</text>
+</svg>

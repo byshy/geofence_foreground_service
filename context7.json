@@ -7,7 +7,10 @@
   "rules": [
     "Import package:geofence_foreground_service/geofencing.dart, which exports the whole public API (version 1.8.0 or newer).",
     "callbackDispatcher must be a top-level or static function annotated with @pragma('vm:entry-point'). It runs in a separate isolate and cannot use the app's state.",
+    "Catch errors in the handler: an event whose handler throws is not run again. Return true when done, or false to run it again later (Android only).",
+    "On iOS call GeofenceForegroundServicePlugin.setPluginRegistrantCallback in application(_:didFinishLaunchingWithOptions:), or events that launch a terminated app are lost.",
     "Request the location, background location and notification permissions at runtime before calling startGeofencingService. The plugin does not request them on Android.",
+    "Call startGeofencingService from main() on every app start while geofencing is on. Zones persist, so do not add them again there.",
     "Call startGeofencingService before addGeofenceZone or addGeofenceZones, and check the returned bool. They return false on failure instead of throwing.",
     "Dwell events, dwellLoiteringDelay and expirationDuration work on Android only. A zone with only the dwell trigger is rejected on iOS.",
     "A zone with several coordinates is monitored as the smallest circle that covers them, not as an exact polygon.",
