@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.f2fk.geofence_foreground_service.enums.GeofenceServiceAction
 import com.f2fk.geofence_foreground_service.models.NotificationIconData
@@ -253,6 +254,10 @@ class GeofenceForegroundServicePlugin : FlutterPlugin, GeofenceHostApi, Activity
         Intent(context, GeofenceForegroundService::class.java)
             .putExtra(context.extraNameGen(Constants.geofenceAction), geofenceAction)
             .putExtra(context.extraNameGen(Constants.appIcon), getIconResId(iconData))
+            .putExtra(
+                context.extraNameGen(Constants.appIconColor),
+                iconData?.backgroundColor ?: NotificationCompat.COLOR_DEFAULT
+            )
             .putExtra(context.extraNameGen(Constants.channelId), channelId)
             .putExtra(context.extraNameGen(Constants.contentTitle), contentTitle)
             .putExtra(context.extraNameGen(Constants.contentText), contentText)

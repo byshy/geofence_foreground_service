@@ -188,6 +188,7 @@ object GeofenceRestorer {
             val intent = Intent(context, GeofenceForegroundService::class.java)
                 .putExtra(context.extraNameGen(Constants.geofenceAction), GeofenceServiceAction.SETUP.toString())
                 .putExtra(context.extraNameGen(Constants.appIcon), config.appIcon)
+                .putExtra(context.extraNameGen(Constants.appIconColor), config.appIconColor)
                 .putExtra(context.extraNameGen(Constants.channelId), config.channelId)
                 .putExtra(context.extraNameGen(Constants.contentTitle), config.contentTitle)
                 .putExtra(context.extraNameGen(Constants.contentText), config.contentText)

@@ -149,6 +149,7 @@ class GeofenceForegroundService : Service() {
                 putExtra(applicationContext.extraNameGen(Constants.contentTitle), storedConfig.contentTitle)
                 putExtra(applicationContext.extraNameGen(Constants.contentText), storedConfig.contentText)
                 putExtra(applicationContext.extraNameGen(Constants.appIcon), storedConfig.appIcon)
+                putExtra(applicationContext.extraNameGen(Constants.appIconColor), storedConfig.appIconColor)
                 putExtra(Constants.serviceId, storedConfig.serviceId)
             }
         }
@@ -172,6 +173,9 @@ class GeofenceForegroundService : Service() {
                 // Extract notification and service configuration details from the intent
                 val appIcon: Int = actualIntent.getIntExtra(
                     applicationContext.extraNameGen(Constants.appIcon), 0
+                )
+                val appIconColor: Int = actualIntent.getIntExtra(
+                    applicationContext.extraNameGen(Constants.appIconColor), NotificationCompat.COLOR_DEFAULT
                 )
                 val notificationChannelId = actualIntent.getStringExtra(
                     applicationContext.extraNameGen(Constants.channelId)
@@ -197,6 +201,7 @@ class GeofenceForegroundService : Service() {
                         contentTitle = notificationContentTitle,
                         contentText = notificationContentText,
                         appIcon = appIcon,
+                        appIconColor = appIconColor,
                         serviceId = serviceId
                     )
                 )
@@ -206,6 +211,7 @@ class GeofenceForegroundService : Service() {
                     notificationContentTitle,
                     notificationContentText,
                     appIcon,
+                    appIconColor,
                     serviceId
                 )
                 if (!startedInForeground) {
@@ -452,6 +458,7 @@ class GeofenceForegroundService : Service() {
         contentTitle: String,
         contentText: String,
         appIcon: Int,
+        appIconColor: Int,
         serviceId: Int
     ): Boolean {
         // Build and configure the foreground service notification
@@ -459,6 +466,7 @@ class GeofenceForegroundService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSmallIcon(appIcon)
+            .setColor(appIconColor)
             .setContentTitle(contentTitle)
             .setContentText(contentText)
             .build()
@@ -503,6 +511,7 @@ class GeofenceForegroundService : Service() {
                 config.contentTitle,
                 config.contentText,
                 config.appIcon,
+                config.appIconColor,
                 config.serviceId
             )
         } catch (e: Exception) {

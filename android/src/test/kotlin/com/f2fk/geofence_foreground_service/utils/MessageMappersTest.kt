@@ -124,18 +124,27 @@ class MessageMappersTest {
 
     @Test
     fun notificationIconKeepsEveryField() {
-        val icon = NotificationIconMessage("mipmap", "ic", "launcher", "1,2,3").toNotificationIconData()
+        val icon = NotificationIconMessage("mipmap", "ic", "launcher", "27,127,92").toNotificationIconData()
 
         assertEquals("mipmap", icon.resType)
         assertEquals("ic", icon.resPrefix)
         assertEquals("launcher", icon.name)
-        assertEquals("1,2,3", icon.backgroundColorRgb)
+        assertEquals(0xFF1B7F5C.toInt(), icon.backgroundColor)
     }
 
     @Test
     fun notificationIconKeepsAMissingBackgroundColor() {
         val icon = NotificationIconMessage("drawable", "img", "bell", null).toNotificationIconData()
 
-        assertEquals(null, icon.backgroundColorRgb)
+        assertEquals(null, icon.backgroundColor)
+    }
+
+    @Test
+    fun notificationIconIgnoresAnUnreadableBackgroundColor() {
+        for (rgb in listOf("", "1,2", "1,2,3,4", "1,2,256", "-1,2,3", "0.5,0.5,0.5")) {
+            val icon = NotificationIconMessage("drawable", "img", "bell", rgb).toNotificationIconData()
+
+            assertEquals(rgb, null, icon.backgroundColor)
+        }
     }
 }

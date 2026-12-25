@@ -542,7 +542,8 @@ const icon = NotificationIconData(
 ```
 
 Pass it to `startGeofencingService` as `notificationIconData`. The example app does this. Android tints
-the small icon, so a single-colour drawable looks best. `backgroundColor` has no effect at the moment.
+the small icon, so a single-colour drawable looks best. Set `backgroundColor` to choose the color behind it.
+Android 11 and older color the icon itself instead.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/byshy/geofence_foreground_service/main/assets/screenshots/android_notifications.png" alt="Screenshot of the example app on Android 16: the service's notification, and above it a debug notification for an enter event" width="300">

@@ -26,7 +26,14 @@ fun ZoneMessage.toZone(): Zone = Zone(
 )
 
 fun NotificationIconMessage.toNotificationIconData() =
-    NotificationIconData(resType, resPrefix, name, backgroundColorRgb)
+    NotificationIconData(resType, resPrefix, name, backgroundColorRgb?.let(::parseRgb))
+
+/** Reads "red,green,blue", each 0 to 255, as an opaque ARGB color. Null if it is anything else. */
+private fun parseRgb(rgb: String): Int? {
+    val parts = rgb.split(",").map { it.toIntOrNull()?.takeIf { part -> part in 0..255 } ?: return null }
+    if (parts.size != 3) return null
+    return parts.fold(0xFF) { color, part -> (color shl 8) or part }
+}
 
 /** The name stored in SharedPreferences, as `LocationUpdateMode.wireName` on the Dart side. */
 val LocationUpdateModeMessage.wireName: String

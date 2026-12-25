@@ -8,6 +8,8 @@ data class ServiceConfig(
     val contentTitle: String,
     val contentText: String,
     val appIcon: Int,
+    /** Opaque ARGB, or NotificationCompat.COLOR_DEFAULT (0). */
+    val appIconColor: Int,
     val serviceId: Int
 )
 
@@ -197,6 +199,7 @@ object SharedPreferenceHelper {
             putString("${SERVICE_CONFIG_KEY}_contentTitle", config.contentTitle)
             putString("${SERVICE_CONFIG_KEY}_contentText", config.contentText)
             putInt("${SERVICE_CONFIG_KEY}_appIcon", config.appIcon)
+            putInt("${SERVICE_CONFIG_KEY}_appIconColor", config.appIconColor)
             putInt("${SERVICE_CONFIG_KEY}_serviceId", config.serviceId)
             apply()
         }
@@ -208,10 +211,11 @@ object SharedPreferenceHelper {
         val contentTitle = prefs.getString("${SERVICE_CONFIG_KEY}_contentTitle", null)
         val contentText = prefs.getString("${SERVICE_CONFIG_KEY}_contentText", null)
         val appIcon = prefs.getInt("${SERVICE_CONFIG_KEY}_appIcon", 0)
+        val appIconColor = prefs.getInt("${SERVICE_CONFIG_KEY}_appIconColor", 0)
         val serviceId = prefs.getInt("${SERVICE_CONFIG_KEY}_serviceId", 525600)
 
         return if (channelId != null && contentTitle != null && contentText != null) {
-            ServiceConfig(channelId, contentTitle, contentText, appIcon, serviceId)
+            ServiceConfig(channelId, contentTitle, contentText, appIcon, appIconColor, serviceId)
         } else {
             null
         }

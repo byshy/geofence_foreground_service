@@ -26,7 +26,7 @@ void main() {
       backgroundColor: const Color(0xAABBCCDD),
     );
     final json = icon.toJson();
-    expect(json[JsonKeys.backgroundColorRgb], isNotNull);
-    expect(json[JsonKeys.backgroundColorRgb] as String, contains(','));
+    // 0 to 255 without the alpha, which is what the Android side reads.
+    expect(json[JsonKeys.backgroundColorRgb], '187,204,221');
   });
 }

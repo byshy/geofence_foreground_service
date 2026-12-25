@@ -378,6 +378,31 @@ void main() {
     expect(await _start(), isTrue);
   }, onlyOn: Platform.isAndroid);
 
+  _deviceTest('the notification icon gets the background color', () async {
+    const title = 'Device test icon color';
+    Future<void> expectColor(Color? color, String argb) async {
+      expect(
+        await _start(
+          title: title,
+          icon: NotificationIconData(
+            resType: ResourceType.mipmap,
+            resPrefix: ResourcePrefix.ic,
+            name: 'launcher',
+            backgroundColor: color,
+          ),
+        ),
+        isTrue,
+      );
+      await _host('notification_color', [argb, title]);
+    }
+
+    addTearDown(_start);
+    await expectColor(const Color(0xFF1B7F5C), 'ff1b7f5c');
+    // Android has no translucent icon color, so the alpha is ignored.
+    await expectColor(const Color(0x80C01020), 'ffc01020');
+    await expectColor(null, '00000000');
+  }, onlyOn: Platform.isAndroid);
+
   _deviceTest(
     'a zone the device is in reports enter, then exit when it leaves',
     () async {

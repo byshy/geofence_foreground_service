@@ -17,6 +17,7 @@ class Constants {
         const val geofenceAction: String = "geofence_action"
 
         const val appIcon: String = "app_icon"
+        const val appIconColor: String = "app_icon_color"
         const val channelId: String = "channel_id"
         const val contentTitle: String = "content_title"
         const val contentText: String = "content_text"

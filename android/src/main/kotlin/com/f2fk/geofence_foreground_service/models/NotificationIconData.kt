@@ -6,5 +6,6 @@ class NotificationIconData(
     val resType: String,
     val resPrefix: String,
     val name: String,
-    val backgroundColorRgb: String?
+    /** Opaque ARGB, or null for the default color. */
+    val backgroundColor: Int?
 ) : Serializable

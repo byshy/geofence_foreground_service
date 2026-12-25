@@ -45,15 +45,19 @@ class NotificationIconData {
   /// Notification icon name without prefix.
   final String name;
 
-  /// Notification icon background color.
+  /// The color behind the notification icon.
+  ///
+  /// Without it Android uses its default color. The alpha is ignored: the color
+  /// is always opaque. Android 11 and older color the icon itself instead.
   final Color? backgroundColor;
 
   /// Returns the data fields of [NotificationIconData] in JSON format.
   Map<String, dynamic> toJson() {
     String? backgroundColorRgb;
     if (backgroundColor != null) {
+      final argb = backgroundColor!.toARGB32();
       backgroundColorRgb =
-          '${backgroundColor!.r},${backgroundColor!.g},${backgroundColor!.b}';
+          '${argb >> 16 & 0xFF},${argb >> 8 & 0xFF},${argb & 0xFF}';
     }
 
     return {

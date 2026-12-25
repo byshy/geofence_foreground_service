@@ -181,6 +181,17 @@ class Android:
             return f'icon {match.group(2)} is not mipmap/ic_launcher {launcher.group(1)}'
         return 'ok'
 
+    def notification_color(self, argb, *title):
+        title = ' '.join(title)
+        found = None
+        for _ in range(20):
+            match = re.search(r'\bcolor=0x([0-9a-f]+)', self._notification(title) or '')
+            found = match and match.group(1)
+            if found == argb:
+                return 'ok'
+            time.sleep(0.5)
+        return f'color {found}, not {argb}'
+
     def mark(self):
         """Remembers the device time, so location_request only reads newer requests."""
         self.marked_at = self.adb('shell', "date '+%m-%d %H:%M:%S.%3N'").strip()
