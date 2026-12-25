@@ -1,3 +1,6 @@
+## 1.9.1
+* pub.dev: the package now has a logo, shown as its thumbnail. No code changes
+
 ## 1.9.0
 * Android: with `highAccuracy` (the default) the service asks for a location every 5 seconds, was 20. Google Play services checks zones with these locations, so a car could drive through a small zone without any event. This can use more battery; `balanced` and `off` are unchanged
 * Dart/Android: new `startGeofencingService(androidLocationInterval: ...)` to choose that interval, for example 20 seconds as before

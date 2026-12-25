@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="t d">
+<title id="t">geofence_foreground_service logo</title>
+<desc id="d">A map pin inside a dashed circular zone, with a teal dot where a device enters and an orange dot where it exits.</desc>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1B33"/><stop offset="1" stop-color="#14507A"/></linearGradient></defs>
+<rect width="512" height="512" fill="url(#g)"/>
+<circle cx="256" cy="256" r="176" fill="#2DD4BF" fill-opacity=".18"/>
+<circle cx="256" cy="256" r="176" fill="none" stroke="#2DD4BF" stroke-width="16" stroke-linecap="round" stroke-dasharray="55 37.153" transform="rotate(-44 256 256)"/>
+<circle cx="112" cy="357" r="36" fill="#2DD4BF" stroke="#0F2F50" stroke-width="12"/>
+<circle cx="400" cy="155" r="36" fill="#FB923C" stroke="#0F2F50" stroke-width="12"/>
+<path d="M256 366C206 298 178 264 178 222A78 78 0 0 1 334 222C334 264 306 298 256 366Z" fill="#F1F6FC"/>
+<circle cx="256" cy="222" r="31" fill="#0B1B33"/>
+</svg>
