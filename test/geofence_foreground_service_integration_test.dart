@@ -121,6 +121,21 @@ void main() {
       expect(fake.lastLocationUpdateMode, LocationUpdateMode.balanced);
     });
 
+    test('start forwards an interval of a second or more only', () async {
+      Future<bool> start(Duration interval) => service.startGeofencingService(
+        notificationChannelId: 'ch',
+        contentTitle: 'T',
+        contentText: 'B',
+        callbackDispatcher: callbackDispatcher,
+        androidLocationInterval: interval,
+      );
+      expect(await start(const Duration(milliseconds: 999)), false);
+      expect(await start(const Duration(seconds: -5)), false);
+      expect(fake.lastAndroidLocationInterval, isNull);
+      expect(await start(const Duration(seconds: 1)), true);
+      expect(fake.lastAndroidLocationInterval, const Duration(seconds: 1));
+    });
+
     test('start rejects blank notification fields', () async {
       expect(
         await service.startGeofencingService(

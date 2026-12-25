@@ -16,6 +16,7 @@ class FakeGeofenceForegroundServicePlatform
   BackgroundTriggerHandler? lastBackgroundTriggerHandler;
   GeofenceEventHandler? lastEventHandler;
   LocationUpdateMode? lastLocationUpdateMode;
+  Duration? lastAndroidLocationInterval;
 
   @override
   Future<bool> startGeofencingService({
@@ -27,8 +28,10 @@ class FakeGeofenceForegroundServicePlatform
     bool isInDebugMode = false,
     NotificationIconData? notificationIconData,
     LocationUpdateMode locationUpdateMode = LocationUpdateMode.highAccuracy,
+    Duration? androidLocationInterval,
   }) async {
     lastLocationUpdateMode = locationUpdateMode;
+    lastAndroidLocationInterval = androidLocationInterval;
     if (notificationChannelId.trim().isEmpty ||
         contentTitle.trim().isEmpty ||
         contentText.trim().isEmpty) {

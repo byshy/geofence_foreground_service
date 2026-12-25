@@ -186,7 +186,7 @@ class Android:
         self.marked_at = self.adb('shell', "date '+%m-%d %H:%M:%S.%3N'").strip()
         return 'ok'
 
-    def location_request(self, mode):
+    def location_request(self, mode, seconds='5'):
         time.sleep(3)
         dump = self.adb('shell', 'dumpsys', 'activity', 'service',
                         'com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService',
@@ -196,22 +196,26 @@ class Android:
         lines = [l.strip() for l in dump.splitlines()
                  if f'+client ' in l and f'/{ANDROID_PACKAGE}/' in l and l.strip()[:18] > self.marked_at]
         if '+client ' not in dump:
-            return self._location_request_from_statistics(dump, mode)
+            return self._location_request_from_statistics(dump, mode, seconds)
         if mode == 'off':
             return 'ok' if not lines else f'unexpected requests: {lines}'
-        wanted = {'highAccuracy': ('HIGH_ACCURACY', '20s'), 'balanced': ('BALANCED', '1m')}[mode]
+        wanted = {'highAccuracy': ('HIGH_ACCURACY', f'@{seconds}s'), 'balanced': ('BALANCED', '1m')}[mode]
         if any(all(w in l for w in wanted) for l in lines):
             return 'ok'
         return f'no {wanted} request in {lines}'
 
-    def _location_request_from_statistics(self, dump, mode):
+    def _location_request_from_statistics(self, dump, mode, seconds):
         """For old Play services (seen in 20.24), which list only totals per app and priority."""
         # The geofencer's own requests have a third entry in the brackets, so they do not match.
-        active = re.findall(r'max (\d+)/\S+ .*\[' + re.escape(ANDROID_PACKAGE)
-                            + r', PRIORITY_(\w+)\] .*Active: true', dump)
+        # "effective/min/max 5/5/30[s]" covers every request since the app was installed, so an
+        # interval that was asked for is one of the last two.
+        found = re.findall(r'max \d+/(\d+)/(\d+)\[s\] .*\[' + re.escape(ANDROID_PACKAGE)
+                           + r', PRIORITY_(\w+)\] .*Active: true', dump)
+        active = [(interval, priority) for low, high, priority in found
+                  for interval in sorted({low, high})]
         if mode == 'off':
             return 'ok' if not active else f'unexpected requests: {active}'
-        wanted = {'highAccuracy': ('20', 'HIGH_ACCURACY'),
+        wanted = {'highAccuracy': (seconds, 'HIGH_ACCURACY'),
                   'balanced': ('60', 'BALANCED_POWER_ACCURACY')}[mode]
         return 'ok' if wanted in active else f'no {wanted} request in {active}'
 

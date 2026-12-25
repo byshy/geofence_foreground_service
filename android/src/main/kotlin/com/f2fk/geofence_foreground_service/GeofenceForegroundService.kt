@@ -111,9 +111,12 @@ class GeofenceForegroundService : Service() {
                 setMinUpdateDistanceMeters(100f)
                 setGranularity(Granularity.GRANULARITY_PERMISSION_LEVEL)
             }.build()
+            // Play services checks geofences with the locations this asks for. With 20 seconds, as
+            // up to 1.8.0, a car drove through zones of 160 m without any event.
             else -> LocationRequest.Builder(
                 Priority.PRIORITY_HIGH_ACCURACY,
-                TimeUnit.SECONDS.toMillis(20)
+                SharedPreferenceHelper.getLocationIntervalMs(this)
+                    ?: TimeUnit.SECONDS.toMillis(5)
             ).apply {
                 setMinUpdateDistanceMeters(100f)
                 setGranularity(Granularity.GRANULARITY_PERMISSION_LEVEL)

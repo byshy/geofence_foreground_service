@@ -341,6 +341,7 @@ class StartServiceMessage {
     required this.callbackHandle,
     required this.isInDebugMode,
     required this.locationUpdateMode,
+    this.androidLocationIntervalMs,
     this.iconData,
   });
 
@@ -358,6 +359,9 @@ class StartServiceMessage {
 
   LocationUpdateModeMessage locationUpdateMode;
 
+  /// Android only, for highAccuracy. Null means the default.
+  int? androidLocationIntervalMs;
+
   NotificationIconMessage? iconData;
 
   List<Object?> _toList() {
@@ -369,6 +373,7 @@ class StartServiceMessage {
       callbackHandle,
       isInDebugMode,
       locationUpdateMode,
+      androidLocationIntervalMs,
       iconData,
     ];
   }
@@ -387,7 +392,8 @@ class StartServiceMessage {
       callbackHandle: result[4]! as int,
       isInDebugMode: result[5]! as bool,
       locationUpdateMode: result[6]! as LocationUpdateModeMessage,
-      iconData: result[7] as NotificationIconMessage?,
+      androidLocationIntervalMs: result[7] as int?,
+      iconData: result[8] as NotificationIconMessage?,
     );
   }
 
@@ -407,6 +413,10 @@ class StartServiceMessage {
         _deepEquals(callbackHandle, other.callbackHandle) &&
         _deepEquals(isInDebugMode, other.isInDebugMode) &&
         _deepEquals(locationUpdateMode, other.locationUpdateMode) &&
+        _deepEquals(
+          androidLocationIntervalMs,
+          other.androidLocationIntervalMs,
+        ) &&
         _deepEquals(iconData, other.iconData);
   }
 
@@ -416,7 +426,7 @@ class StartServiceMessage {
 
   @override
   String toString() {
-    return 'StartServiceMessage(notificationChannelId: $notificationChannelId, contentTitle: $contentTitle, contentText: $contentText, serviceId: $serviceId, callbackHandle: $callbackHandle, isInDebugMode: $isInDebugMode, locationUpdateMode: $locationUpdateMode, iconData: $iconData)';
+    return 'StartServiceMessage(notificationChannelId: $notificationChannelId, contentTitle: $contentTitle, contentText: $contentText, serviceId: $serviceId, callbackHandle: $callbackHandle, isInDebugMode: $isInDebugMode, locationUpdateMode: $locationUpdateMode, androidLocationIntervalMs: $androidLocationIntervalMs, iconData: $iconData)';
   }
 }
 

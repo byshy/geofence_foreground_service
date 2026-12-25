@@ -65,6 +65,7 @@ class InvalidGeofenceForegroundServicePlatform extends PlatformInterface
     bool isInDebugMode = false,
     NotificationIconData? notificationIconData,
     LocationUpdateMode locationUpdateMode = LocationUpdateMode.highAccuracy,
+    Duration? androidLocationInterval,
   }) {
     throw UnimplementedError();
   }
@@ -121,6 +122,7 @@ class MockGeofenceForegroundServicePlatform
     bool isInDebugMode = false,
     NotificationIconData? notificationIconData,
     LocationUpdateMode locationUpdateMode = LocationUpdateMode.highAccuracy,
+    Duration? androidLocationInterval,
   }) async {
     return true;
   }

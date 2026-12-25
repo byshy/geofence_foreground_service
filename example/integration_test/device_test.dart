@@ -214,6 +214,7 @@ String _placeName(LatLng point) {
 Future<bool> _start({
   String title = 'Geofence device tests',
   LocationUpdateMode mode = LocationUpdateMode.highAccuracy,
+  Duration? interval,
   NotificationIconData? icon,
 }) => _service.startGeofencingService(
   notificationChannelId: 'geofence_device_tests',
@@ -224,6 +225,7 @@ Future<bool> _start({
   isInDebugMode: true,
   notificationIconData: icon,
   locationUpdateMode: mode,
+  androidLocationInterval: interval,
 );
 
 Zone _zone(
@@ -731,6 +733,26 @@ void main() {
     );
   }
 
+  _deviceTest(
+    'androidLocationInterval is used, and forgotten by the next start',
+    () async {
+      addTearDown(() async {
+        await _service.stopGeofencingService();
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await _start();
+      });
+      for (final seconds in [30, null]) {
+        expect(await _service.stopGeofencingService(), isTrue);
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await _host('mark');
+        final interval = seconds == null ? null : Duration(seconds: seconds);
+        expect(await _start(interval: interval), isTrue);
+        await _host('location_request', ['highAccuracy', seconds ?? 5]);
+      }
+    },
+    onlyOn: Platform.isAndroid,
+  );
+
   _deviceTest('invalid input resolves to false instead of throwing', () async {
     final bad = <Zone>[
       _zone('zero-radius', radius: 0),
@@ -781,10 +803,11 @@ void main() {
   });
 
   _deviceTest('events carry the location of the transition', () async {
-    void expectNear(String event, LatLng place) {
-      final location = _locations[event];
-      expect(location, isNotNull, reason: event);
-      final at = location!.coordinate;
+    void expectNear(String zoneEvent, LatLng place) {
+      final location = _locations[zoneEvent];
+      expect(location, isNotNull, reason: zoneEvent);
+      final event = '$zoneEvent, ±${location!.accuracyMeters} m';
+      final at = location.coordinate;
       expect(
         at.latitude.degrees,
         closeTo(place.latitude.degrees, 0.0005),
@@ -803,6 +826,18 @@ void main() {
       );
     }
 
+    if (_oldPlayServices) {
+      // With 5 seconds these smooth out the jump this test makes, and report a
+      // place in between. Real movement, such as 50 km/h, is reported correctly.
+      addTearDown(() async {
+        await _service.stopGeofencingService();
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await _start();
+      });
+      expect(await _service.stopGeofencingService(), isTrue);
+      await Future<void>.delayed(const Duration(seconds: 2));
+      expect(await _start(interval: const Duration(seconds: 20)), isTrue);
+    }
     expect(await _service.addGeofenceZone(zone: _zone('where')), isTrue);
     await _moveTo(_inside);
     await _expectEvent('where:enter');

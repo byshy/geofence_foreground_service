@@ -30,6 +30,9 @@ migrate_working_dir/
 build/
 
 Podfile.lock
+
+# A run of tool/measure_usage.py that was not collected yet
+/tool/usage_results/pending.json
 # Package-only exclusions. A .pubignore replaces .gitignore for pub, so the rules above are a copy.
 # The README loads these from raw.githubusercontent.com, so the package does not need them.
 assets/gifs/

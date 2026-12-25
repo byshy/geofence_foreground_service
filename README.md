@@ -329,9 +329,25 @@ await GeofenceForegroundService().startGeofencingService(
 
 | Mode | Android | iOS |
 |------|---------|-----|
-| `highAccuracy` (default) | high accuracy, every 20 s | best accuracy updates |
+| `highAccuracy` (default) | high accuracy, every 5 s (see `androidLocationInterval`) | best accuracy updates |
 | `balanced` | balanced power, every 60 s | 100 m accuracy and distance filter |
 | `off` | no location request | no continuous updates; region monitoring only |
+
+On Android a zone that the device crosses between two locations gives no event. With `highAccuracy`,
+make zones wider than the distance covered in about 5 seconds: 60 m at 40 km/h, 140 m at 100 km/h.
+
+If your zones are large or your users move slowly, a longer `androidLocationInterval` can save battery.
+Versions up to 1.8.0 used 20 seconds:
+
+```dart
+await GeofenceForegroundService().startGeofencingService(
+  // ...
+  androidLocationInterval: const Duration(seconds: 20), // at least 1 second
+);
+```
+
+It applies to `highAccuracy` only, and takes effect when the service starts. To change it, or the mode,
+while the service runs, call `stopGeofencingService` first.
 
 On Android, with `balanced` or `off` Google Play services checks geofences with network location
 (Wi-Fi and cell) about every 5 minutes, so a transition can arrive minutes after the crossing.
@@ -437,6 +453,7 @@ them. Do not call `startGeofencingService` or add zones in such a build: geofenc
 | `initialTrigger` / `initialTriggers`                 | ✅      | ✅ (enter / exit)       |
 | `repeatInitialTrigger`                               | ✅      | always on               |
 | `locationUpdateMode`                                 | ✅      | ✅                      |
+| `androidLocationInterval`                            | ✅      | ❌ ignored              |
 | `expirationDuration`                                 | ✅      | ❌ ignored              |
 | `notificationResponsivenessMs`                       | ✅      | ❌ ignored              |
 | Foreground notification (title, text, icon)          | ✅      | n/a                     |

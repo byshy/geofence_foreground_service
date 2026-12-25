@@ -42,6 +42,7 @@ abstract class GeofenceForegroundServicePlatform extends PlatformInterface {
     bool isInDebugMode = false,
     NotificationIconData? notificationIconData,
     LocationUpdateMode locationUpdateMode = LocationUpdateMode.highAccuracy,
+    Duration? androidLocationInterval,
   }) {
     throw UnimplementedError(
       'startGeofencingService() has not been implemented.',

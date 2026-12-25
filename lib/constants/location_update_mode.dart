@@ -6,8 +6,8 @@
 ///
 /// On iOS [off] skips `startUpdatingLocation`; region monitoring still works.
 enum LocationUpdateMode {
-  /// High accuracy, every 20 seconds. This is the behavior of versions up to
-  /// 1.2.x and the default.
+  /// High accuracy, every 5 seconds (every 20 seconds up to 1.8.0) unless
+  /// `androidLocationInterval` says otherwise. The default.
   highAccuracy,
 
   /// Balanced power and accuracy, every 60 seconds.

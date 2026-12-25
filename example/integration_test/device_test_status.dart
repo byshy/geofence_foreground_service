@@ -101,6 +101,7 @@ class TrackedService {
     bool isInDebugMode = false,
     NotificationIconData? notificationIconData,
     LocationUpdateMode locationUpdateMode = LocationUpdateMode.highAccuracy,
+    Duration? androidLocationInterval,
   }) => _track(
     'start service (${locationUpdateMode.name})',
     _plugin.startGeofencingService(
@@ -112,6 +113,7 @@ class TrackedService {
       isInDebugMode: isInDebugMode,
       notificationIconData: notificationIconData,
       locationUpdateMode: locationUpdateMode,
+      androidLocationInterval: androidLocationInterval,
     ),
     () {},
   );

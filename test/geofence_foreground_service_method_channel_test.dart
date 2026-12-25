@@ -169,6 +169,20 @@ void main() {
     expect(request.locationUpdateMode, LocationUpdateModeMessage.off);
   });
 
+  test('startGeofencingService sends the interval in milliseconds', () async {
+    await platform.startGeofencingService(
+      notificationChannelId: 'test_channel',
+      contentTitle: 'Test Service',
+      contentText: 'Running in background',
+      callbackDispatcher: callbackDispatcher,
+      androidLocationInterval: const Duration(seconds: 20),
+    );
+    final request =
+        lastCall('startGeofencingService').arguments.single
+            as StartServiceMessage;
+    expect(request.androidLocationIntervalMs, 20000);
+  });
+
   test('startGeofencingService defaults to high accuracy', () async {
     await platform.startGeofencingService(
       notificationChannelId: 'test_channel',
@@ -180,6 +194,7 @@ void main() {
         lastCall('startGeofencingService').arguments.single
             as StartServiceMessage;
     expect(request.locationUpdateMode, LocationUpdateModeMessage.highAccuracy);
+    expect(request.androidLocationIntervalMs, isNull);
     expect(request.isInDebugMode, isFalse);
     expect(request.iconData, isNull);
     expect(request.serviceId, isNull);

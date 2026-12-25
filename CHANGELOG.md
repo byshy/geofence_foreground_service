@@ -1,4 +1,7 @@
 ## Unreleased
+* Android: with `highAccuracy` (the default) the service asks for a location every 5 seconds, was 20. Google Play services checks zones with these locations, so a car could drive through a small zone without any event. This can use more battery; `balanced` and `off` are unchanged
+* Dart/Android: new `startGeofencingService(androidLocationInterval: ...)` to choose that interval, for example 20 seconds as before
+* Platform interface: `startGeofencingService` gained the `androidLocationInterval` parameter, so third party implementations and test doubles must add it
 * Android: the plugin now supports Android 8.0 and 9 (`minSdk` 26, was 29). The background location permission does not exist there, so the location permission is enough
 * iOS: with `highAccuracy` (the default) the app keeps running after iOS relaunched it for a zone, once `startGeofencingService` is called again. Previously iOS suspended it about 10 seconds after the event, although the plugin had asked for continuous locations. The service now also monitors significant location changes, which can launch a terminated app too. This uses more battery after such a relaunch, until `stopGeofencingService` is called
 * iOS: `setPluginRegistrantCallback` now also starts listening for zone events. With the UIScene life cycle iOS can launch a terminated app without a scene, so no Flutter engine registers the plugin, and the event that launched the app was lost. Call it in `application(_:didFinishLaunchingWithOptions:)`; the README now recommends this for every iOS app

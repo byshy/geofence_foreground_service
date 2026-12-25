@@ -21,6 +21,7 @@ object SharedPreferenceHelper {
     private const val REGISTERED_AT_KEY_PREFIX = "registered_at_"
     private const val SERVICE_ACTIVE_KEY = "service_active"
     private const val LOCATION_UPDATE_MODE_KEY = "location_update_mode"
+    private const val LOCATION_INTERVAL_MS_KEY = "location_interval_ms"
     private const val REMOVED_ZONE_IDS_KEY = "removed_zone_ids"
     private const val RESTORE_MARKER_KEY = "restore_marker"
 
@@ -173,6 +174,19 @@ object SharedPreferenceHelper {
     /** One of `highAccuracy` (the default), `balanced` or `off`. */
     fun getLocationUpdateMode(ctx: Context): String =
         ctx.prefs().getString(LOCATION_UPDATE_MODE_KEY, null) ?: "highAccuracy"
+
+    /** Kept, because the system can restart the service without the app. Null is the default. */
+    fun saveLocationIntervalMs(ctx: Context, intervalMs: Long?) {
+        val editor = ctx.prefs().edit()
+        if (intervalMs == null) editor.remove(LOCATION_INTERVAL_MS_KEY)
+        else editor.putLong(LOCATION_INTERVAL_MS_KEY, intervalMs)
+        editor.apply()
+    }
+
+    fun getLocationIntervalMs(ctx: Context): Long? {
+        val prefs = ctx.prefs()
+        return if (prefs.contains(LOCATION_INTERVAL_MS_KEY)) prefs.getLong(LOCATION_INTERVAL_MS_KEY, 0) else null
+    }
 
     fun isServiceActive(ctx: Context): Boolean = ctx.prefs().getBoolean(SERVICE_ACTIVE_KEY, false)
 

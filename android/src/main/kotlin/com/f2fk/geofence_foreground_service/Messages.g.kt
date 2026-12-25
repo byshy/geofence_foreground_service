@@ -398,6 +398,8 @@ data class StartServiceMessage (
   val callbackHandle: Long,
   val isInDebugMode: Boolean,
   val locationUpdateMode: LocationUpdateModeMessage,
+  /** Android only, for highAccuracy. Null means the default. */
+  val androidLocationIntervalMs: Long? = null,
   val iconData: NotificationIconMessage? = null
 )
  {
@@ -410,8 +412,9 @@ data class StartServiceMessage (
       val callbackHandle = pigeonVar_list[4] as Long
       val isInDebugMode = pigeonVar_list[5] as Boolean
       val locationUpdateMode = pigeonVar_list[6] as LocationUpdateModeMessage
-      val iconData = pigeonVar_list[7] as NotificationIconMessage?
-      return StartServiceMessage(notificationChannelId, contentTitle, contentText, serviceId, callbackHandle, isInDebugMode, locationUpdateMode, iconData)
+      val androidLocationIntervalMs = pigeonVar_list[7] as Long?
+      val iconData = pigeonVar_list[8] as NotificationIconMessage?
+      return StartServiceMessage(notificationChannelId, contentTitle, contentText, serviceId, callbackHandle, isInDebugMode, locationUpdateMode, androidLocationIntervalMs, iconData)
     }
   }
   fun toList(): List<Any?> {
@@ -423,6 +426,7 @@ data class StartServiceMessage (
       callbackHandle,
       isInDebugMode,
       locationUpdateMode,
+      androidLocationIntervalMs,
       iconData,
     )
   }
@@ -434,7 +438,7 @@ data class StartServiceMessage (
       return true
     }
     val other = other as StartServiceMessage
-    return MessagesPigeonUtils.deepEquals(this.notificationChannelId, other.notificationChannelId) && MessagesPigeonUtils.deepEquals(this.contentTitle, other.contentTitle) && MessagesPigeonUtils.deepEquals(this.contentText, other.contentText) && MessagesPigeonUtils.deepEquals(this.serviceId, other.serviceId) && MessagesPigeonUtils.deepEquals(this.callbackHandle, other.callbackHandle) && MessagesPigeonUtils.deepEquals(this.isInDebugMode, other.isInDebugMode) && MessagesPigeonUtils.deepEquals(this.locationUpdateMode, other.locationUpdateMode) && MessagesPigeonUtils.deepEquals(this.iconData, other.iconData)
+    return MessagesPigeonUtils.deepEquals(this.notificationChannelId, other.notificationChannelId) && MessagesPigeonUtils.deepEquals(this.contentTitle, other.contentTitle) && MessagesPigeonUtils.deepEquals(this.contentText, other.contentText) && MessagesPigeonUtils.deepEquals(this.serviceId, other.serviceId) && MessagesPigeonUtils.deepEquals(this.callbackHandle, other.callbackHandle) && MessagesPigeonUtils.deepEquals(this.isInDebugMode, other.isInDebugMode) && MessagesPigeonUtils.deepEquals(this.locationUpdateMode, other.locationUpdateMode) && MessagesPigeonUtils.deepEquals(this.androidLocationIntervalMs, other.androidLocationIntervalMs) && MessagesPigeonUtils.deepEquals(this.iconData, other.iconData)
   }
 
   override fun hashCode(): Int {
@@ -446,11 +450,12 @@ data class StartServiceMessage (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.callbackHandle)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.isInDebugMode)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.locationUpdateMode)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.androidLocationIntervalMs)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.iconData)
     return result
   }
   override fun toString(): String {
-    return "StartServiceMessage(notificationChannelId=$notificationChannelId, contentTitle=$contentTitle, contentText=$contentText, serviceId=$serviceId, callbackHandle=$callbackHandle, isInDebugMode=$isInDebugMode, locationUpdateMode=$locationUpdateMode, iconData=$iconData)"
+    return "StartServiceMessage(notificationChannelId=$notificationChannelId, contentTitle=$contentTitle, contentText=$contentText, serviceId=$serviceId, callbackHandle=$callbackHandle, isInDebugMode=$isInDebugMode, locationUpdateMode=$locationUpdateMode, androidLocationIntervalMs=$androidLocationIntervalMs, iconData=$iconData)"
   }
 }
 

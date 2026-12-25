@@ -188,6 +188,7 @@ class GeofenceForegroundServicePlugin : FlutterPlugin, GeofenceHostApi, Activity
             isInDebugMode = request.isInDebugMode
             SharedPreferenceHelper.saveIsInDebugMode(context, isInDebugMode)
             SharedPreferenceHelper.saveLocationUpdateMode(context, request.locationUpdateMode.wireName)
+            SharedPreferenceHelper.saveLocationIntervalMs(context, request.androidLocationIntervalMs)
 
             val iconMessage = request.iconData
             if (iconMessage != null) {

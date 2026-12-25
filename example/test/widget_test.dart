@@ -24,6 +24,7 @@ class _FakePlatform extends GeofenceForegroundServicePlatform {
     bool isInDebugMode = false,
     NotificationIconData? notificationIconData,
     LocationUpdateMode locationUpdateMode = LocationUpdateMode.highAccuracy,
+    Duration? androidLocationInterval,
   }) async {
     starts++;
     return true;

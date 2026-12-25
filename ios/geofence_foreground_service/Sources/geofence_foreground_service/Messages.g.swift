@@ -386,6 +386,8 @@ struct StartServiceMessage: Hashable, CustomStringConvertible {
   var callbackHandle: Int64
   var isInDebugMode: Bool
   var locationUpdateMode: LocationUpdateModeMessage
+  /// Android only, for highAccuracy. Null means the default.
+  var androidLocationIntervalMs: Int64? = nil
   var iconData: NotificationIconMessage? = nil
 
 
@@ -398,7 +400,8 @@ struct StartServiceMessage: Hashable, CustomStringConvertible {
     let callbackHandle = pigeonVar_list[4] as! Int64
     let isInDebugMode = pigeonVar_list[5] as! Bool
     let locationUpdateMode = pigeonVar_list[6] as! LocationUpdateModeMessage
-    let iconData: NotificationIconMessage? = nilOrValue(pigeonVar_list[7])
+    let androidLocationIntervalMs: Int64? = nilOrValue(pigeonVar_list[7])
+    let iconData: NotificationIconMessage? = nilOrValue(pigeonVar_list[8])
 
     return StartServiceMessage(
       notificationChannelId: notificationChannelId,
@@ -408,6 +411,7 @@ struct StartServiceMessage: Hashable, CustomStringConvertible {
       callbackHandle: callbackHandle,
       isInDebugMode: isInDebugMode,
       locationUpdateMode: locationUpdateMode,
+      androidLocationIntervalMs: androidLocationIntervalMs,
       iconData: iconData
     )
   }
@@ -420,6 +424,7 @@ struct StartServiceMessage: Hashable, CustomStringConvertible {
       callbackHandle,
       isInDebugMode,
       locationUpdateMode,
+      androidLocationIntervalMs,
       iconData,
     ]
   }
@@ -427,7 +432,7 @@ struct StartServiceMessage: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.notificationChannelId, rhs.notificationChannelId) && MessagesPigeonInternal.deepEquals(lhs.contentTitle, rhs.contentTitle) && MessagesPigeonInternal.deepEquals(lhs.contentText, rhs.contentText) && MessagesPigeonInternal.deepEquals(lhs.serviceId, rhs.serviceId) && MessagesPigeonInternal.deepEquals(lhs.callbackHandle, rhs.callbackHandle) && MessagesPigeonInternal.deepEquals(lhs.isInDebugMode, rhs.isInDebugMode) && MessagesPigeonInternal.deepEquals(lhs.locationUpdateMode, rhs.locationUpdateMode) && MessagesPigeonInternal.deepEquals(lhs.iconData, rhs.iconData)
+    return MessagesPigeonInternal.deepEquals(lhs.notificationChannelId, rhs.notificationChannelId) && MessagesPigeonInternal.deepEquals(lhs.contentTitle, rhs.contentTitle) && MessagesPigeonInternal.deepEquals(lhs.contentText, rhs.contentText) && MessagesPigeonInternal.deepEquals(lhs.serviceId, rhs.serviceId) && MessagesPigeonInternal.deepEquals(lhs.callbackHandle, rhs.callbackHandle) && MessagesPigeonInternal.deepEquals(lhs.isInDebugMode, rhs.isInDebugMode) && MessagesPigeonInternal.deepEquals(lhs.locationUpdateMode, rhs.locationUpdateMode) && MessagesPigeonInternal.deepEquals(lhs.androidLocationIntervalMs, rhs.androidLocationIntervalMs) && MessagesPigeonInternal.deepEquals(lhs.iconData, rhs.iconData)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -439,11 +444,12 @@ struct StartServiceMessage: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: callbackHandle, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: isInDebugMode, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: locationUpdateMode, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: androidLocationIntervalMs, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: iconData, hasher: &hasher)
   }
 
   public var description: String {
-    return "StartServiceMessage(notificationChannelId: \(String(describing: notificationChannelId)), contentTitle: \(String(describing: contentTitle)), contentText: \(String(describing: contentText)), serviceId: \(String(describing: serviceId)), callbackHandle: \(String(describing: callbackHandle)), isInDebugMode: \(String(describing: isInDebugMode)), locationUpdateMode: \(String(describing: locationUpdateMode)), iconData: \(String(describing: iconData)))"
+    return "StartServiceMessage(notificationChannelId: \(String(describing: notificationChannelId)), contentTitle: \(String(describing: contentTitle)), contentText: \(String(describing: contentText)), serviceId: \(String(describing: serviceId)), callbackHandle: \(String(describing: callbackHandle)), isInDebugMode: \(String(describing: isInDebugMode)), locationUpdateMode: \(String(describing: locationUpdateMode)), androidLocationIntervalMs: \(String(describing: androidLocationIntervalMs)), iconData: \(String(describing: iconData)))"
   }
 }
 

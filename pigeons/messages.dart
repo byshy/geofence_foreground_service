@@ -102,6 +102,7 @@ class StartServiceMessage {
     required this.callbackHandle,
     required this.isInDebugMode,
     required this.locationUpdateMode,
+    this.androidLocationIntervalMs,
     this.iconData,
   });
 
@@ -112,6 +113,9 @@ class StartServiceMessage {
   int callbackHandle;
   bool isInDebugMode;
   LocationUpdateModeMessage locationUpdateMode;
+
+  /// Android only, for highAccuracy. Null means the default.
+  int? androidLocationIntervalMs;
   NotificationIconMessage? iconData;
 }
 

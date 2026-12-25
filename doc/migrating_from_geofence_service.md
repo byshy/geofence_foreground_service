@@ -12,7 +12,7 @@ The two packages work differently, so decide this first.
 | How it detects a crossing | Compares a location stream with your geofences in Dart | The OS does it: Google Play services on Android, Core Location on iOS |
 | Where your code runs | In the app's isolate, while the app is alive | In a background isolate, also when the app was terminated |
 | Delay | Until the next location update (the `interval` option, 5 seconds by default) | Decided by the OS, from seconds to minutes |
-| Battery | Continuous location updates | Also location updates by default, every 20 seconds on Android. Fewer or none with `LocationUpdateMode.balanced` or `off` |
+| Battery | Continuous location updates | Also location updates by default, every 5 seconds on Android. Fewer or none with `LocationUpdateMode.balanced` or `off` |
 
 Use this package when events must arrive while the app is in the background or terminated. If you
 only need quick updates while the app is open, `geofence_service`'s author recommends

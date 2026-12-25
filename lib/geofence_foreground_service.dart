@@ -30,6 +30,7 @@ class GeofenceForegroundService {
   ///   - serviceId (int, optional): An optional ID for the geofencing service.
   ///   - notificationIconData ([NotificationIconData], optional): An optional object for specifying the icon used in the mandatory geofencing service foreground notification.
   ///   - locationUpdateMode ([LocationUpdateMode], optional): how much location work the service does while running. Defaults to [LocationUpdateMode.highAccuracy]; use [LocationUpdateMode.balanced] or [LocationUpdateMode.off] to save battery.
+  ///   - androidLocationInterval ([Duration], optional): how often the service asks for a location on Android with [LocationUpdateMode.highAccuracy]. Defaults to 5 seconds, and must be at least 1 second. A longer interval can save battery, but a zone that the device crosses between two locations gives no event. Ignored in the other modes and on iOS. Like the mode, it is applied when the service starts: to change it, stop the service first.
   /// Returns:
   ///   A `Future<bool>` that resolves to true if the service was started successfully; otherwise, false.
   Future<bool> startGeofencingService({
@@ -41,12 +42,21 @@ class GeofenceForegroundService {
     bool isInDebugMode = false,
     NotificationIconData? notificationIconData,
     LocationUpdateMode locationUpdateMode = LocationUpdateMode.highAccuracy,
+    Duration? androidLocationInterval,
   }) {
     if (notificationChannelId.trim().isEmpty ||
         contentTitle.trim().isEmpty ||
         contentText.trim().isEmpty) {
       log(
         'notificationChannelId, contentTitle and contentText must not be blank',
+        name: 'startGeofencingService_invalid',
+      );
+      return Future<bool>.value(false);
+    }
+    if (androidLocationInterval != null &&
+        androidLocationInterval < const Duration(seconds: 1)) {
+      log(
+        'androidLocationInterval must be at least 1 second',
         name: 'startGeofencingService_invalid',
       );
       return Future<bool>.value(false);
@@ -60,6 +70,7 @@ class GeofenceForegroundService {
       isInDebugMode: isInDebugMode,
       notificationIconData: notificationIconData,
       locationUpdateMode: locationUpdateMode,
+      androidLocationInterval: androidLocationInterval,
     );
   }
 

@@ -43,6 +43,7 @@ class MethodChannelGeofenceForegroundService
     bool isInDebugMode = false,
     NotificationIconData? notificationIconData,
     LocationUpdateMode locationUpdateMode = LocationUpdateMode.highAccuracy,
+    Duration? androidLocationInterval,
   }) async {
     final callback = PluginUtilities.getCallbackHandle(callbackDispatcher);
 
@@ -67,6 +68,7 @@ class MethodChannelGeofenceForegroundService
           callbackHandle: callback.toRawHandle(),
           isInDebugMode: isInDebugMode,
           locationUpdateMode: locationUpdateModeToMessage(locationUpdateMode),
+          androidLocationIntervalMs: androidLocationInterval?.inMilliseconds,
           iconData: notificationIconData == null
               ? null
               : notificationIconToMessage(notificationIconData),

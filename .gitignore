@@ -30,3 +30,6 @@ migrate_working_dir/
 build/
 
 Podfile.lock
+
+# A run of tool/measure_usage.py that was not collected yet
+/tool/usage_results/pending.json
