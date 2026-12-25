@@ -736,8 +736,8 @@ updates, expiry, timing and background limits.
 - **Google Location Accuracy must be on** in the Android location settings. While it, or the location
   itself, is off, Google Play services refuses to add zones. It is off on a new emulator.
 - **Call `startGeofencingService` on every start of the app** while geofencing is on, from `main()`.
-  iOS [needs it](doc/behaviour.md#ios-in-the-background) to keep the app running, also when it started the
-  app in the background.
+  On iOS nothing else starts it again when the user opens the app. The plugin does so only when
+  [iOS starts the app for a zone](doc/behaviour.md#ios-in-the-background).
 - **A force stop removes the zones.** If the user force stops the app in the Android settings, add them
   again when the app is opened.
 - **Revoking the background location permission stops the service** on Android 10 and newer.

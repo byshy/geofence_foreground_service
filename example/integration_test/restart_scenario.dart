@@ -5,12 +5,15 @@
 // On its first launch after install it starts the service and adds two zones
 // on the location device_test.dart calls inside: "keep", and "expires" that
 // ends after GEOFENCE_EXPIRY_SECONDS (default 120). Later launches change
-// nothing, so opening the app does not redo the setup.
+// nothing, so opening the app does not redo the setup. They report every 2
+// seconds that they still run: iOS suspends the app when the plugin does not
+// start the service again.
 //
 // When "keep" is entered, the handler replaces it with "next", 2 km south: a
 // zone that was added while the app was not running. When "next" is entered, the
 // handler stops the service and then works for another 3 seconds.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -74,6 +77,8 @@ Future<void> main() async {
   if (marker.existsSync()) {
     // ignore: avoid_print
     print('SCENARIO_RELAUNCHED');
+    // ignore: avoid_print
+    Timer.periodic(const Duration(seconds: 2), (_) => print('SCENARIO_ALIVE'));
     return;
   }
 

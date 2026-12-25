@@ -9,6 +9,7 @@ struct UserDefaultsHelper {
     enum Key {
         case callbackHandle
         case isDebug
+        case locationUpdateMode
 
         var stringValue: String {
             return "\(GeofenceForegroundServicePlugin.identifier).\(self)"
@@ -33,6 +34,22 @@ struct UserDefaultsHelper {
 
     static func getIsDebug() -> Bool {
         return getValue(for: .isDebug) ?? false
+    }
+
+    // MARK: locationUpdateMode
+
+    /// The mode of the service while it is started, also after the app ended. `nil` once stopped.
+    static func storeLocationUpdateMode(_ mode: LocationUpdateModeMessage?) {
+        if let mode = mode {
+            store(mode.rawValue, key: .locationUpdateMode)
+        } else {
+            userDefaults.removeObject(forKey: Key.locationUpdateMode.stringValue)
+        }
+    }
+
+    static func getLocationUpdateMode() -> LocationUpdateModeMessage? {
+        let value: Int? = getValue(for: .locationUpdateMode)
+        return value.flatMap(LocationUpdateModeMessage.init(rawValue:))
     }
 
     // MARK: Private helper functions

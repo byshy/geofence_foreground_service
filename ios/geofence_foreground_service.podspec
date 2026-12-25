@@ -2,7 +2,7 @@
 
 Pod::Spec.new do |s|
   s.name             = 'geofence_foreground_service'
-  s.version          = '1.9.1'
+  s.version          = '1.10.0'
   s.summary          = 'Background geofencing for Android and iOS. Get enter and exit events for circles and polygons (as covering circles), even when the app is terminated or after a reboot.'
   s.description      = <<-DESC
 Background geofencing for Android and iOS. Get enter and exit events for circles and polygons (as covering circles), even when the app is terminated or after a reboot.

@@ -376,10 +376,36 @@ extension GeofenceForegroundServicePlugin: GeofenceHostApi {
             break
         }
 
+        UserDefaultsHelper.storeLocationUpdateMode(request.locationUpdateMode)
+        startLocationUpdates(request.locationUpdateMode)
+        return true
+    }
+
+    /// Starts the service again when iOS launched the app for a zone and an earlier run had started
+    /// it without stopping it. The app cannot always do that itself: `main` does not run when iOS
+    /// launches it without a scene.
+    private func restoreServiceIfNeeded() {
+        guard !locationManager.allowsBackgroundLocationUpdates,
+              UIApplication.shared.applicationState == .background,
+              let mode = serviceToRestore(
+                backgroundModes: Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String]
+              ) else {
+            return
+        }
+        startLocationUpdates(mode)
+    }
+
+    /// Without the background mode, `allowsBackgroundLocationUpdates` would crash the app.
+    func serviceToRestore(backgroundModes: [String]?) -> LocationUpdateModeMessage? {
+        guard backgroundModes?.contains("location") == true else { return nil }
+        return UserDefaultsHelper.getLocationUpdateMode()
+    }
+
+    private func startLocationUpdates(_ mode: LocationUpdateModeMessage) {
         // Region monitoring wakes the app on its own; continuous updates are optional.
         locationManager.allowsBackgroundLocationUpdates = true
         locationManager.pausesLocationUpdatesAutomatically = false
-        switch request.locationUpdateMode {
+        switch mode {
         case .off:
             locationManager.stopUpdatingLocation()
         case .balanced:
@@ -396,18 +422,17 @@ extension GeofenceForegroundServicePlugin: GeofenceHostApi {
         // and suspends it about 10 seconds after the event. It grants the assertion when the app
         // also monitors significant changes, but not with the accuracy and distance filter of
         // `balanced`. Significant changes can also relaunch a terminated app themselves.
-        if request.locationUpdateMode == .highAccuracy,
+        if mode == .highAccuracy,
            CLLocationManager.significantLocationChangeMonitoringAvailable() {
             locationManager.startMonitoringSignificantLocationChanges()
         } else {
             // Outlives the app, so an earlier run may have left it on.
             locationManager.stopMonitoringSignificantLocationChanges()
         }
-
-        return true
     }
 
     func stopGeofencingService() throws -> Bool {
+        UserDefaultsHelper.storeLocationUpdateMode(nil)
         locationManager.allowsBackgroundLocationUpdates = false
         locationManager.pausesLocationUpdatesAutomatically = true
         locationManager.stopUpdatingLocation()
@@ -471,8 +496,9 @@ extension GeofenceForegroundServicePlugin: CLLocationManagerDelegate {
     }
 
     public func locationManager(_ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: Error) {
-        // Raised asynchronously (e.g. region limit, no authorization), after addGeofence has
-        // already answered, so the best we can do is stop waiting on its initial trigger.
+        // Raised asynchronously, after addGeofence has already answered, so the best we can do is
+        // stop waiting on its initial trigger. Do not remove the region: one that was added before
+        // the user answered the permission prompt fails here, and works once it is allowed.
         print("Region monitoring failed for \(region?.identifier ?? "unknown"): \(error)")
         if let identifier = region?.identifier {
             clearPendingInitialState(for: identifier)
@@ -537,6 +563,7 @@ extension GeofenceForegroundServicePlugin: CLLocationManagerDelegate {
 
     public func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
         guard !removedZoneIds.contains(region.identifier) else { return }
+        restoreServiceIfNeeded()
         crossed(region.identifier)
         print("Entered geofence: \(region.identifier)")
         // Perform actions when entering the geofence
@@ -545,6 +572,7 @@ extension GeofenceForegroundServicePlugin: CLLocationManagerDelegate {
 
     public func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
         guard !removedZoneIds.contains(region.identifier) else { return }
+        restoreServiceIfNeeded()
         crossed(region.identifier)
         print("Exited geofence: \(region.identifier)")
         // Perform actions when exiting the geofence

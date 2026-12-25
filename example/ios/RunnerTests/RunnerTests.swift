@@ -380,6 +380,25 @@ final class RunnerTests: XCTestCase {
     return code
   }
 
+  // MARK: - Restoring the service
+
+  func testTheServiceIsRestoredUntilItIsStopped() throws {
+    let plugin = GeofenceForegroundServicePlugin()
+    defer { UserDefaultsHelper.storeLocationUpdateMode(nil) }
+    UserDefaultsHelper.storeLocationUpdateMode(nil)
+    XCTAssertNil(plugin.serviceToRestore(backgroundModes: ["location"]))
+
+    for mode in [LocationUpdateModeMessage.highAccuracy, .balanced, .off] {
+      UserDefaultsHelper.storeLocationUpdateMode(mode)
+      XCTAssertEqual(plugin.serviceToRestore(backgroundModes: ["fetch", "location"]), mode)
+    }
+    XCTAssertNil(plugin.serviceToRestore(backgroundModes: ["fetch"]))
+    XCTAssertNil(plugin.serviceToRestore(backgroundModes: nil))
+
+    XCTAssertTrue(try plugin.stopGeofencingService())
+    XCTAssertNil(plugin.serviceToRestore(backgroundModes: ["location"]))
+  }
+
   // MARK: - Trigger queue
 
   private func operation(_ body: @escaping (@escaping () -> Void) -> Void) -> BackgroundTaskOperation {

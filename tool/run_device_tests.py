@@ -606,6 +606,12 @@ class IOSScenarios(Scenarios):
         with open(self.log_path) as f:
             return f.read()
 
+    def still_runs_after(self, seconds):
+        time.sleep(seconds)
+        before = self.log().count('SCENARIO_ALIVE')
+        time.sleep(8)
+        return self.log().count('SCENARIO_ALIVE') > before
+
     def run(self):
         udid = self.device.udid
         run('xcrun', 'simctl', 'uninstall', udid, IOS_BUNDLE, check=False)
@@ -621,7 +627,8 @@ class IOSScenarios(Scenarios):
             if not self.ready(120):
                 return self.check('app terminated: setup', False)
             run('xcrun', 'simctl', 'terminate', udid, IOS_BUNDLE)
-            time.sleep(5)
+            # iOS lets an app that was open a moment ago run on, with or without the service.
+            time.sleep(40)
             self.device.move(*INSIDE)
             self.check('app terminated: a region event relaunches it and runs the handler',
                        self.wait_for(self.log, 'SCENARIO_EVENT keep:enter', 240))
@@ -629,11 +636,15 @@ class IOSScenarios(Scenarios):
                        self.wait_for(self.log, 'SCENARIO_SLID removed=true added=true', 60))
             self.check('app terminated: the event has a location',
                        'SCENARIO_EVENT keep:enter located=true' in self.log())
+            self.check('app terminated: it keeps running, with the service started by the plugin',
+                       self.still_runs_after(35))
             run('xcrun', 'simctl', 'terminate', udid, IOS_BUNDLE)
             time.sleep(5)
             self.device.move(*NEXT)
             self.check('app terminated: a zone added while the app was not running triggers',
                        self.wait_for(self.log, 'SCENARIO_EVENT next:enter', 240))
+            self.check('app terminated: iOS suspends it after the handler stopped the service',
+                       not self.still_runs_after(45))
         finally:
             stream.terminate()
             run('xcrun', 'simctl', 'uninstall', udid, IOS_BUNDLE, check=False)

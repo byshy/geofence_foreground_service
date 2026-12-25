@@ -3,6 +3,15 @@
 The [changelog](../CHANGELOG.md) has the full list of changes. Coming from another package? See
 [Migrating from geofence_service](migrating_from_geofence_service.md).
 
+## From 1.9.x
+
+No code changes are required.
+
+- **iOS: the plugin starts the service again itself** when iOS launches the terminated app for a zone. If your
+  background handler calls `startGeofencingService` only for that, you can remove the call. Keep the one in `main()`.
+- **iOS: call `stopGeofencingService` when geofencing is off.** Otherwise a zone that is left registered makes the
+  app keep running with `highAccuracy`, even if the app no longer starts the service.
+
 ## From 1.8.x
 
 - **iOS: call `setPluginRegistrantCallback`** in `application(_:didFinishLaunchingWithOptions:)`, as in the

@@ -91,13 +91,14 @@ reported and later `enter` and `exit` events still arrive.
 ## iOS in the background
 
 Call `startGeofencingService` on every start of the app, also when iOS started it in the background.
-`main()` is the place for it. iOS can also start the app without a scene. Then `main()` does not run, only your
-handler does, and the second row applies.
+`main()` is the place for it. When iOS starts the app for a zone, the plugin also starts the service again itself,
+in the mode of the last call and until `stopGeofencingService` is called. This covers a start without a scene, where
+`main()` does not run and only your handler does.
 
 | Mode | After iOS started the app for a zone |
 |---|---|
-| `highAccuracy`, service started again | The app keeps running and getting locations |
-| `balanced` or `off`, or no call | iOS suspends the app about 10 seconds after the event |
+| `highAccuracy` | The app keeps running and getting locations |
+| `balanced` or `off`, or the service was stopped | iOS suspends the app about 10 seconds after the event |
 
 With `highAccuracy` iOS can also launch a terminated app after it moved about 500 meters.
 `stopGeofencingService` ends both.
@@ -112,7 +113,8 @@ zone fails while the permission is denied.
   permission or the zone limit. `getGeofenceZoneIds` is the exception: it throws a `PlatformException`.
 - On Android the reason why the service could not start is only in logcat, under the tag `GeofenceService`.
 - On iOS a zone can still fail after `addGeofenceZone` returned `true`, because Core Location reports some
-  errors later. The device log then says `Region monitoring failed for <id>`.
+  errors later. The device log then says `Region monitoring failed for <id>`. This also happens to a zone that is
+  added before the user has answered the location prompt. That one works once the user allows the location.
 - On Android, adding or removing a zone fails if Google Play services does not answer within 30 seconds.
   The request cannot be cancelled, so it may still take effect later.
 - Calls that add or remove zones run one at a time on Android, in the order they were made.
