@@ -3,7 +3,6 @@ package com.f2fk.geofence_foreground_service
 import android.Manifest
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Service
-import android.app.Service.STOP_FOREGROUND_DETACH
 import android.app.Service.STOP_FOREGROUND_REMOVE
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -471,9 +470,8 @@ class GeofenceForegroundService : Service() {
             .setContentText(contentText)
             .build()
 
-        // Reset foreground state so repeated SETUP deliveries replace the notification cleanly
-        stopForeground(STOP_FOREGROUND_DETACH)
-
+        // A repeated start replaces the notification by itself. Do not detach the old one first:
+        // Android then posts it again, next to the new one, and it could end up on top.
         try {
             // Start the service in the foreground with the notification
             // ServiceCompat leaves the type out before Android 10, which does not have it.
