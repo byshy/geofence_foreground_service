@@ -479,7 +479,7 @@ class GeofenceForegroundService : Service() {
                 this, serviceId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
             )
         } catch (e: Exception) {
-            if (isForegroundStartNotAllowed(e)) {
+            if (isForegroundStartRefused(e)) {
                 Log.w("GeofenceService", "Not allowed to start in the foreground from the background; stopping", e)
                 return false
             }
@@ -493,9 +493,15 @@ class GeofenceForegroundService : Service() {
         return true
     }
 
-    private fun isForegroundStartNotAllowed(e: Exception): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+    // Android 14+ throws a SecurityException for a background start while location is off.
+    private fun isForegroundStartRefused(e: Exception): Boolean = when {
+        e is SecurityException -> ContextCompat.checkSelfPermission(
+            this, Manifest.permission.FOREGROUND_SERVICE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             e is ForegroundServiceStartNotAllowedException
+        else -> false
+    }
 
     private fun startForegroundFromStoredConfig() {
         val config = SharedPreferenceHelper.getServiceConfig(applicationContext)

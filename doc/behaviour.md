@@ -63,6 +63,8 @@ registers them again.
 - On **Android 12+** the system does not let a killed service restart itself from the background, so the
   foreground notification and location updates only come back with the next geofence transition or when
   the app is opened. Geofence registrations themselves are unaffected.
+- The same happens on **Android 14+** when the service has to start in the background while location is
+  off, for example after a reboot.
 
 ## Expiry on Android
 
