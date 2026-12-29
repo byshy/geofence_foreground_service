@@ -1,3 +1,6 @@
+## Unreleased
+* Android: fix a crash (`SecurityException`) when the service starts in the background while location is off, for example after a reboot or an app update. The service now stops cleanly and its zones stay registered; the next geofence transition or opening the app starts it again
+
 ## 1.10.0
 * iOS: when iOS launches the terminated app for a zone, the plugin now starts the service again itself, in the mode it was last started with and until `stopGeofencingService` is called. With `highAccuracy` (the default) the app then keeps running also when iOS launched it without a scene, where `main` does not run. Previously that took a `startGeofencingService` call from the background handler. Still call it on every start of the app: it applies new values, and the plugin only knows the mode after the first call with this version
 * Docs/iOS: a zone that is added before the user answers the location prompt logs `Region monitoring failed`, and works once the user allows the location
