@@ -3,6 +3,15 @@
 The [changelog](../CHANGELOG.md) has the full list of changes. Coming from another package? See
 [Migrating from geofence_service](migrating_from_geofence_service.md).
 
+## From 1.10.x
+
+No code changes are required in apps.
+
+- **Listen to `onStatusChanged`** to notice that the user took a permission away or turned location off. See
+  [Knowing when something is in the way](../README.md#knowing-when-something-is-in-the-way).
+- **Test doubles** that use `implements GeofenceForegroundServicePlatform` must add `getGeofencingStatus` and
+  `onStatusChanged`.
+
 ## From 1.9.x
 
 No code changes are required.

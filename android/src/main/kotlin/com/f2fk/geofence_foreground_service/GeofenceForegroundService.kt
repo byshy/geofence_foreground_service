@@ -60,7 +60,10 @@ class GeofenceForegroundService : Service() {
 
         /** The app stopped the service, which only still runs for the handlers to finish. */
         var isStopping = false
-            private set
+            private set(value) {
+                field = value
+                GeofencingStatusReporter.statusMayHaveChanged()
+            }
     }
 
     private lateinit var fusedLocationProviderClient: FusedLocationProviderClient
@@ -400,6 +403,11 @@ class GeofenceForegroundService : Service() {
 
     override fun onDestroy() {
         Log.d("GeofenceService", "Cleaning up Geofence service...")
+        // After a revoke Android restarts the service, but can stop it again ("app idle") before
+        // onStartCommand, which would have noticed.
+        if (SharedPreferenceHelper.isServiceActive(applicationContext) && !hasBackgroundLocationPermission()) {
+            handleBackgroundPermissionLost("onDestroy")
+        }
         cancelStopping()
         stopHandler.removeCallbacks(resubscribe)
         unsubscribeToLocationUpdates()
@@ -415,6 +423,7 @@ class GeofenceForegroundService : Service() {
         }
 
         super.onDestroy()
+        GeofencingStatusReporter.statusMayHaveChanged()
     }
 
     private fun handleBackgroundPermissionLost(source: String) {
@@ -422,7 +431,7 @@ class GeofenceForegroundService : Service() {
         stoppingForMissingBackgroundPermission = true
         Log.w("GeofenceService", "Background location permission missing ($source). Stopping service.")
         SharedPreferenceHelper.setServiceActive(applicationContext, false)
-        notifyPermissionRequired()
+        PermissionRequiredNotification.post(this)
         stopSelf()
     }
 
@@ -436,31 +445,6 @@ class GeofenceForegroundService : Service() {
         } else {
             true
         }
-    }
-
-    // Notify user that background permission is required
-    private fun notifyPermissionRequired() {
-        val channelId = "${packageName}.geofence_permission_required"
-        val notificationId = 500_000 + (packageName.hashCode() and 0x7FFF)
-        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "Permission Required",
-                NotificationManager.IMPORTANCE_HIGH
-            )
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("Permission Required")
-            .setContentText("Background location permission is required for geofencing.")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .build()
-
-        notificationManager.notify(notificationId, notification)
     }
 
     /**
@@ -503,6 +487,7 @@ class GeofenceForegroundService : Service() {
         }
         isForegroundStarted = true
         SharedPreferenceHelper.setServiceActive(applicationContext, true)
+        GeofencingStatusReporter.statusMayHaveChanged()
 
         // Start location updates for geofencing
         subscribeToLocationUpdates()

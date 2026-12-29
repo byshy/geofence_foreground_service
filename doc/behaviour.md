@@ -7,6 +7,7 @@ use, and [Troubleshooting](troubleshooting.md) starts from a symptom.
 - [Restarts and updates on Android](#restarts-and-updates-on-android)
 - [Expiry on Android](#expiry-on-android)
 - [Permissions and settings on Android](#permissions-and-settings-on-android)
+- [The geofencing status](#the-geofencing-status)
 - [Starting state on iOS](#starting-state-on-ios)
 - [iOS in the background](#ios-in-the-background)
 - [Failures and timeouts](#failures-and-timeouts)
@@ -82,12 +83,30 @@ first reboot or update after upgrading.
 
 - The background location permission is required on Android 10 and newer. If it is missing or revoked, the
   service stops and posts a "Permission Required" notification. `startGeofencingService` can still
-  return `true` then, because the service checks it only after it started, so check the permission
-  yourself first. Android 8 and 9 do not have it: the location permission includes the background there.
+  return `true` then, because the service checks it only after it started, so check
+  `getGeofencingStatus` first. Android 8 and 9 do not have it: the location permission includes the background there.
 - Google Play services refuses to add zones while the location, or **Google Location Accuracy** in the
   location settings, is off. Adding a zone then returns `false`, and the log says `1000`
   (`GEOFENCE_NOT_AVAILABLE`). Ask the user to turn it on. It is off on a new emulator. Newer versions (seen
   in 26.49) accept a zone while the location is off, and the plugin registers it again once it is on.
+
+## The geofencing status
+
+[`getGeofencingStatus` and `onStatusChanged`](../README.md#knowing-when-something-is-in-the-way) report the
+permissions, whether location is on, and whether the service runs.
+
+- Changes arrive only while the app runs. A permission that was changed in the system settings is reported
+  when the user comes back to the app.
+- **Android ends the app when a permission is taken away.** The next start of the app reports it. Google Play
+  services keeps the zones meanwhile, but the service stays stopped until the app starts it.
+- iOS lets the app run on, so a running app is told at once.
+- On iOS the permission is `notDetermined` until the user has answered the prompt that
+  `startGeofencingService` shows. While Location Services are off for the whole device, iOS reports it as
+  `denied`, whatever the user chose for the app.
+- iOS also reports "Always" while it is provisional: the user has not confirmed it yet, and iOS asks later.
+- Every engine has its own stream, so it works in the background handler too.
+- The status knows nothing about Google Location Accuracy, the background mode in the iOS app's `Info.plist`,
+  or battery restrictions of the phone's maker.
 
 ## Starting state on iOS
 
@@ -118,7 +137,8 @@ zone fails while the permission is denied.
 
 - Methods that return a `bool` resolve to `false` (and log the reason with `dart:developer`) instead of
   throwing, both for invalid input and when the platform call fails, for example because of a missing
-  permission or the zone limit. `getGeofenceZoneIds` is the exception: it throws a `PlatformException`.
+  permission or the zone limit. `getGeofenceZoneIds` and `getGeofencingStatus` are the
+  exceptions: they throw a `PlatformException`.
 - On Android the reason why the service could not start is only in logcat, under the tag `GeofenceService`.
 - On iOS a zone can still fail after `addGeofenceZone` returned `true`, because Core Location reports some
   errors later. The device log then says `Region monitoring failed for <id>`. This also happens to a zone that is

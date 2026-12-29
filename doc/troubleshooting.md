@@ -47,7 +47,8 @@ negative `polygonMarginMeters`.
   function. The channel id, title and text must not be blank, and `androidLocationInterval` must be at
   least 1 second.
 - **It returns `true`, and a "Permission Required" notification appears.** The background location
-  permission is missing (Android 10 and newer).
+  permission is missing (Android 10 and newer). `getGeofencingStatus` tells your app, see
+  [Knowing when something is in the way](../README.md#knowing-when-something-is-in-the-way).
 - **The iOS app crashes.** The `Location updates` background mode is missing. See the
   [iOS setup](../README.md#-ios-setup).
 
@@ -55,6 +56,7 @@ negative `polygonMarginMeters`.
 
 **On both platforms**
 
+- A permission is missing, or location is off. Log `getGeofencingStatus()`: its `problems` name both.
 - The device was already outside. By default a new zone reports only `enter`. See
   [Knowing the starting state](../README.md#knowing-the-starting-state).
 - The dispatcher does not call `handleEvents` or `handleTrigger`, or it lacks

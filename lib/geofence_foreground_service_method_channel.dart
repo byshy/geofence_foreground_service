@@ -10,6 +10,7 @@ import 'constants/location_update_mode.dart';
 import 'geofence_foreground_service_platform_interface.dart';
 import 'models/background_task_handlers.dart';
 import 'models/geofence_event.dart';
+import 'models/geofencing_status.dart';
 import 'models/notification_icon_data.dart';
 import 'src/message_mapping.dart';
 import 'src/messages.g.dart';
@@ -139,6 +140,47 @@ class MethodChannelGeofenceForegroundService
   @override
   Future<Set<String>> getGeofenceZoneIds() async =>
       (await _hostApi.getGeofenceZoneIds()).toSet();
+
+  /// This method is used to find out whether zones can be monitored
+  @override
+  Future<GeofencingStatus> getGeofencingStatus() async =>
+      statusFromMessage(await _hostApi.getGeofencingStatus());
+
+  final StreamController<GeofencingStatus> _nativeStatuses =
+      StreamController.broadcast(sync: true);
+
+  @override
+  late final Stream<GeofencingStatus> onStatusChanged = Stream.multi((
+    listener,
+  ) {
+    GeofenceStatusFlutterApi.setUp(_StatusReceiver(_nativeStatuses.add));
+    GeofencingStatus? last;
+    void add(GeofencingStatus status) {
+      if (listener.isClosed || status == last) return;
+      last = status;
+      listener.add(status);
+    }
+
+    // Listen first, so that no change is lost while the current status is read.
+    final changes = _nativeStatuses.stream.listen(add);
+    listener.onCancel = changes.cancel;
+    getGeofencingStatus().then(
+      add,
+      onError: (Object error, StackTrace stackTrace) {
+        if (!listener.isClosed) listener.addError(error, stackTrace);
+      },
+    );
+  }, isBroadcast: true);
+}
+
+class _StatusReceiver implements GeofenceStatusFlutterApi {
+  _StatusReceiver(this._onStatus);
+
+  final void Function(GeofencingStatus status) _onStatus;
+
+  @override
+  Future<void> onStatusChanged(StatusMessage status) async =>
+      _onStatus(statusFromMessage(status));
 }
 
 class _TriggerReceiver implements GeofenceBackgroundFlutterApi {

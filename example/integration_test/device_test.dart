@@ -18,6 +18,7 @@ import 'package:geofence_foreground_service/constants/location_update_mode.dart'
 import 'package:geofence_foreground_service/exports.dart';
 import 'package:geofence_foreground_service/geofence_foreground_service.dart';
 import 'package:geofence_foreground_service/models/geofence_event.dart';
+import 'package:geofence_foreground_service/models/geofencing_status.dart';
 import 'package:geofence_foreground_service/models/notification_icon_data.dart';
 import 'package:geofence_foreground_service/models/zone.dart';
 import 'package:integration_test/integration_test.dart';
@@ -160,6 +161,18 @@ Future<void> _expectNoEventFor(String zoneId, [Duration? wait]) async {
   await Future<void>.delayed(wait ?? _quietPeriod);
   final unexpected = _received.where((e) => e.startsWith('$zoneId:'));
   expect(unexpected, isEmpty, reason: 'Received: $_received');
+}
+
+/// Waits until the newest of [statuses] is what [matches] looks for.
+Future<void> _expectStatus(
+  List<GeofencingStatus> statuses,
+  bool Function(GeofencingStatus status) matches,
+) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 30));
+  while (statuses.isEmpty || !matches(statuses.last)) {
+    if (DateTime.now().isAfter(deadline)) fail('Received: $statuses');
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+  }
 }
 
 var _hostSeq = 0;
@@ -1009,6 +1022,39 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 3));
     expect(await _service.isForegroundServiceRunning(), isTrue);
     await _host('notification_shown', [title]);
+  }, onlyOn: Platform.isAndroid);
+
+  _deviceTest('the status follows the service', () async {
+    final statuses = <GeofencingStatus>[];
+    final subscription = _service.onStatusChanged.listen(statuses.add);
+    await _expectStatus(statuses, (s) => s.isServiceRunning);
+    expect(statuses.single.problems, isEmpty);
+    expect(await _service.getGeofencingStatus(), statuses.single);
+
+    expect(await _service.stopGeofencingService(), isTrue);
+    await _expectStatus(statuses, (s) => !s.isServiceRunning);
+    expect(await _start(), isTrue);
+    await _expectStatus(statuses, (s) => s.isServiceRunning);
+    await subscription.cancel();
+  });
+
+  _deviceTest('the status says when location is turned off', () async {
+    final statuses = <GeofencingStatus>[];
+    final subscription = _service.onStatusChanged.listen(statuses.add);
+    await _expectStatus(statuses, (s) => s.canMonitorZones);
+    try {
+      await _host('location_off');
+      await _expectStatus(
+        statuses,
+        (s) =>
+            s.problems.length == 1 &&
+            s.problems.contains(GeofencingProblem.locationTurnedOff),
+      );
+    } finally {
+      await _host('location_on');
+    }
+    await _expectStatus(statuses, (s) => s.canMonitorZones);
+    await subscription.cancel();
   }, onlyOn: Platform.isAndroid);
 
   _deviceTest('handlers run one at a time', () async {

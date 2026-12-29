@@ -3,6 +3,7 @@ import 'package:geofence_foreground_service/constants/location_update_mode.dart'
 import 'package:geofence_foreground_service/geofence_foreground_service_platform_interface.dart';
 import 'package:geofence_foreground_service/geofence_foreground_service_method_channel.dart';
 import 'package:geofence_foreground_service/models/background_task_handlers.dart';
+import 'package:geofence_foreground_service/models/geofencing_status.dart';
 import 'package:geofence_foreground_service/models/notification_icon_data.dart';
 import 'package:geofence_foreground_service/models/zone.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -44,6 +45,14 @@ class InvalidGeofenceForegroundServicePlatform extends PlatformInterface
   Future<Set<String>> getGeofenceZoneIds() {
     throw UnimplementedError();
   }
+
+  @override
+  Future<GeofencingStatus> getGeofencingStatus() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Stream<GeofencingStatus> get onStatusChanged => throw UnimplementedError();
 
   @override
   Future<bool> removeAllGeoFences() {
@@ -101,6 +110,19 @@ class MockGeofenceForegroundServicePlatform
 
   @override
   Future<Set<String>> getGeofenceZoneIds() async => {};
+
+  @override
+  Future<GeofencingStatus> getGeofencingStatus() async => status;
+
+  @override
+  Stream<GeofencingStatus> get onStatusChanged => Stream.value(status);
+
+  static const status = GeofencingStatus(
+    permission: GeofencingPermission.whileInUse,
+    isPreciseLocationAllowed: true,
+    isLocationTurnedOn: true,
+    isServiceRunning: false,
+  );
 
   @override
   Future<bool> removeAllGeoFences() async {

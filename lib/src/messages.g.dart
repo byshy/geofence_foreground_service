@@ -114,6 +114,9 @@ int _deepHash(Object? value) {
 /// Mirrors `LocationUpdateMode`.
 enum LocationUpdateModeMessage { highAccuracy, balanced, off }
 
+/// Mirrors `GeofencingPermission`.
+enum PermissionMessage { notDetermined, denied, whileInUse, always }
+
 class CoordinateMessage {
   CoordinateMessage({required this.latitude, required this.longitude});
 
@@ -491,6 +494,71 @@ class LocationMessage {
   }
 }
 
+/// Mirrors `GeofencingStatus`.
+class StatusMessage {
+  StatusMessage({
+    required this.permission,
+    required this.isPreciseLocationAllowed,
+    required this.isLocationTurnedOn,
+    required this.isServiceRunning,
+  });
+
+  PermissionMessage permission;
+
+  bool isPreciseLocationAllowed;
+
+  bool isLocationTurnedOn;
+
+  bool isServiceRunning;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      permission,
+      isPreciseLocationAllowed,
+      isLocationTurnedOn,
+      isServiceRunning,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static StatusMessage decode(Object result) {
+    result as List<Object?>;
+    return StatusMessage(
+      permission: result[0]! as PermissionMessage,
+      isPreciseLocationAllowed: result[1]! as bool,
+      isLocationTurnedOn: result[2]! as bool,
+      isServiceRunning: result[3]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! StatusMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(permission, other.permission) &&
+        _deepEquals(isPreciseLocationAllowed, other.isPreciseLocationAllowed) &&
+        _deepEquals(isLocationTurnedOn, other.isLocationTurnedOn) &&
+        _deepEquals(isServiceRunning, other.isServiceRunning);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'StatusMessage(permission: $permission, isPreciseLocationAllowed: $isPreciseLocationAllowed, isLocationTurnedOn: $isLocationTurnedOn, isServiceRunning: $isServiceRunning)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -501,20 +569,26 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is LocationUpdateModeMessage) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is CoordinateMessage) {
+    } else if (value is PermissionMessage) {
       buffer.putUint8(130);
-      writeValue(buffer, value.encode());
-    } else if (value is ZoneMessage) {
+      writeValue(buffer, value.index);
+    } else if (value is CoordinateMessage) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    } else if (value is NotificationIconMessage) {
+    } else if (value is ZoneMessage) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    } else if (value is StartServiceMessage) {
+    } else if (value is NotificationIconMessage) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    } else if (value is LocationMessage) {
+    } else if (value is StartServiceMessage) {
       buffer.putUint8(134);
+      writeValue(buffer, value.encode());
+    } else if (value is LocationMessage) {
+      buffer.putUint8(135);
+      writeValue(buffer, value.encode());
+    } else if (value is StatusMessage) {
+      buffer.putUint8(136);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -528,15 +602,20 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : LocationUpdateModeMessage.values[value];
       case 130:
-        return CoordinateMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : PermissionMessage.values[value];
       case 131:
-        return ZoneMessage.decode(readValue(buffer)!);
+        return CoordinateMessage.decode(readValue(buffer)!);
       case 132:
-        return NotificationIconMessage.decode(readValue(buffer)!);
+        return ZoneMessage.decode(readValue(buffer)!);
       case 133:
-        return StartServiceMessage.decode(readValue(buffer)!);
+        return NotificationIconMessage.decode(readValue(buffer)!);
       case 134:
+        return StartServiceMessage.decode(readValue(buffer)!);
+      case 135:
         return LocationMessage.decode(readValue(buffer)!);
+      case 136:
+        return StatusMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -714,6 +793,69 @@ class GeofenceHostApi {
       isNullValid: false,
     );
     return (pigeonVar_replyValue! as List<Object?>).cast<String>();
+  }
+
+  Future<StatusMessage> getGeofencingStatus() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.geofence_foreground_service.GeofenceHostApi.getGeofencingStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StatusMessage;
+  }
+}
+
+/// Calls from the plugin to every engine it is attached to.
+abstract class GeofenceStatusFlutterApi {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  /// Something the status depends on may have changed. Can repeat the last
+  /// status: Dart leaves repeats out. Engines whose Dart does not listen have no
+  /// handler, so the native sides ignore a failure.
+  Future<void> onStatusChanged(StatusMessage status);
+
+  static void setUp(
+    GeofenceStatusFlutterApi? api, {
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) {
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty
+        ? '.$messageChannelSuffix'
+        : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.geofence_foreground_service.GeofenceStatusFlutterApi.onStatusChanged$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final StatusMessage arg_status = args[0]! as StatusMessage;
+          try {
+            await api.onStatusChanged(arg_status);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
   }
 }
 

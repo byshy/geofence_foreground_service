@@ -119,10 +119,14 @@ Future<bool> startService() => GeofenceForegroundService().startGeofencingServic
 - Ask in this order: location, then background location, then notifications.
 - Start the service **before** adding zones.
 - **Check every returned `bool`.** Failures return `false` and do not throw. Only `getGeofenceZoneIds()`
-  throws.
+  and `getGeofencingStatus()` throw.
 - On **every app start** call only `startService()`, from `main()` after
   `WidgetsFlutterBinding.ensureInitialized()`, if the app saved that geofencing is on. Do not ask for the
   permissions or add the same zones again there.
+- Also on every start, listen to `GeofenceForegroundService().onStatusChanged`. It gives the current status
+  first. If `status.canMonitorZones` is false, tell the user what `status.problems` names (a missing
+  permission, or location turned off). Once it is true again, start the service and add the zones again.
+  Android ends the app when a permission is taken away, so the app cannot react at that moment.
 - Zones persist between launches. Do not assume a clean start: list them with `getGeofenceZoneIds()` and
   remove the ones that are not wanted.
 - To turn geofencing off, call **both** `removeAllGeoFences()` and `stopGeofencingService()`.

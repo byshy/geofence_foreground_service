@@ -208,6 +208,22 @@ enum class LocationUpdateModeMessage(val raw: Int) {
   }
 }
 
+/** Mirrors `GeofencingPermission`. */
+enum class PermissionMessage(val raw: Int) {
+  NOT_DETERMINED(0),
+  DENIED(1),
+  WHILE_IN_USE(2),
+  ALWAYS(3);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): PermissionMessage? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class CoordinateMessage (
   val latitude: Double,
@@ -512,6 +528,59 @@ data class LocationMessage (
     return "LocationMessage(latitude=$latitude, longitude=$longitude, timestampMs=$timestampMs, accuracyMeters=$accuracyMeters)"
   }
 }
+
+/**
+ * Mirrors `GeofencingStatus`.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class StatusMessage (
+  val permission: PermissionMessage,
+  val isPreciseLocationAllowed: Boolean,
+  val isLocationTurnedOn: Boolean,
+  val isServiceRunning: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): StatusMessage {
+      val permission = pigeonVar_list[0] as PermissionMessage
+      val isPreciseLocationAllowed = pigeonVar_list[1] as Boolean
+      val isLocationTurnedOn = pigeonVar_list[2] as Boolean
+      val isServiceRunning = pigeonVar_list[3] as Boolean
+      return StatusMessage(permission, isPreciseLocationAllowed, isLocationTurnedOn, isServiceRunning)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      permission,
+      isPreciseLocationAllowed,
+      isLocationTurnedOn,
+      isServiceRunning,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as StatusMessage
+    return MessagesPigeonUtils.deepEquals(this.permission, other.permission) && MessagesPigeonUtils.deepEquals(this.isPreciseLocationAllowed, other.isPreciseLocationAllowed) && MessagesPigeonUtils.deepEquals(this.isLocationTurnedOn, other.isLocationTurnedOn) && MessagesPigeonUtils.deepEquals(this.isServiceRunning, other.isServiceRunning)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.permission)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.isPreciseLocationAllowed)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.isLocationTurnedOn)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.isServiceRunning)
+    return result
+  }
+  override fun toString(): String {
+    return "StatusMessage(permission=$permission, isPreciseLocationAllowed=$isPreciseLocationAllowed, isLocationTurnedOn=$isLocationTurnedOn, isServiceRunning=$isServiceRunning)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -521,28 +590,38 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         }
       }
       130.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          CoordinateMessage.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          PermissionMessage.ofRaw(it.toInt())
         }
       }
       131.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ZoneMessage.fromList(it)
+          CoordinateMessage.fromList(it)
         }
       }
       132.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          NotificationIconMessage.fromList(it)
+          ZoneMessage.fromList(it)
         }
       }
       133.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StartServiceMessage.fromList(it)
+          NotificationIconMessage.fromList(it)
         }
       }
       134.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          StartServiceMessage.fromList(it)
+        }
+      }
+      135.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           LocationMessage.fromList(it)
+        }
+      }
+      136.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          StatusMessage.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -554,24 +633,32 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(129)
         writeValue(stream, value.raw.toLong())
       }
-      is CoordinateMessage -> {
+      is PermissionMessage -> {
         stream.write(130)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is ZoneMessage -> {
+      is CoordinateMessage -> {
         stream.write(131)
         writeValue(stream, value.toList())
       }
-      is NotificationIconMessage -> {
+      is ZoneMessage -> {
         stream.write(132)
         writeValue(stream, value.toList())
       }
-      is StartServiceMessage -> {
+      is NotificationIconMessage -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is LocationMessage -> {
+      is StartServiceMessage -> {
         stream.write(134)
+        writeValue(stream, value.toList())
+      }
+      is LocationMessage -> {
+        stream.write(135)
+        writeValue(stream, value.toList())
+      }
+      is StatusMessage -> {
+        stream.write(136)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -597,6 +684,7 @@ interface GeofenceHostApi {
   fun removeAllGeoFences(callback: (Result<Boolean>) -> Unit)
   /** The ids of the zones being monitored, in no particular order. */
   fun getGeofenceZoneIds(): List<String>
+  fun getGeofencingStatus(callback: (Result<StatusMessage>) -> Unit)
 
   companion object {
     /** The codec used by GeofenceHostApi. */
@@ -747,6 +835,59 @@ interface GeofenceHostApi {
           channel.setMessageHandler(null)
         }
       }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.geofence_foreground_service.GeofenceHostApi.getGeofencingStatus$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            api.getGeofencingStatus{ result: Result<StatusMessage> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(MessagesPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/**
+ * Calls from the plugin to every engine it is attached to.
+ *
+ * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
+ */
+class GeofenceStatusFlutterApi(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by GeofenceStatusFlutterApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      MessagesPigeonCodec()
+    }
+  }
+  /**
+   * Something the status depends on may have changed. Can repeat the last
+   * status: Dart leaves repeats out. Engines whose Dart does not listen have no
+   * handler, so the native sides ignore a failure.
+   */
+  fun onStatusChanged(statusArg: StatusMessage, callback: (Result<Unit>) -> Unit)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    val channelName = "dev.flutter.pigeon.geofence_foreground_service.GeofenceStatusFlutterApi.onStatusChanged$separatedMessageChannelSuffix"
+    val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+    channel.send(listOf(statusArg)) {
+      if (it is List<*>) {
+        if (it.size > 1) {
+          callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))
+        } else {
+          callback(Result.success(Unit))
+        }
+      } else {
+        callback(Result.failure(MessagesPigeonUtils.createConnectionError(channelName)))
+      } 
     }
   }
 }

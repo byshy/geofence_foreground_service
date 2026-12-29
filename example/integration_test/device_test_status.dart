@@ -4,6 +4,7 @@
 
 import 'package:geofence_foreground_service/constants/location_update_mode.dart';
 import 'package:geofence_foreground_service/geofence_foreground_service.dart';
+import 'package:geofence_foreground_service/models/geofencing_status.dart';
 import 'package:geofence_foreground_service/models/notification_icon_data.dart';
 import 'package:geofence_foreground_service/models/zone.dart';
 import 'package:material_ui/material_ui.dart';
@@ -126,6 +127,11 @@ class TrackedService {
     status.setStep('service running: $running');
     return running;
   }
+
+  Future<GeofencingStatus> getGeofencingStatus() =>
+      _plugin.getGeofencingStatus();
+
+  Stream<GeofencingStatus> get onStatusChanged => _plugin.onStatusChanged;
 
   Future<bool> addGeofenceZone({required Zone zone}) => _track(
     'add zone ${zone.id}',

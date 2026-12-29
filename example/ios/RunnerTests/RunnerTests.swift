@@ -69,6 +69,55 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(try answer?.get(), true)
   }
 
+  // MARK: - Status
+
+  func testPermissionOfEveryAuthorizationStatus() {
+    XCTAssertEqual(GeofencingStatusReporter.permission(.notDetermined), .notDetermined)
+    XCTAssertEqual(GeofencingStatusReporter.permission(.denied), .denied)
+    XCTAssertEqual(GeofencingStatusReporter.permission(.restricted), .denied)
+    XCTAssertEqual(GeofencingStatusReporter.permission(.authorizedWhenInUse), .whileInUse)
+    XCTAssertEqual(GeofencingStatusReporter.permission(.authorizedAlways), .always)
+  }
+
+  private let status = StatusMessage(
+    permission: .whileInUse, isPreciseLocationAllowed: true, isLocationTurnedOn: true,
+    isServiceRunning: false)
+
+  func testTheStatusIsReportedToEveryAttachedEngine() {
+    let reporter = GeofencingStatusReporter()
+    let engines = [RecordingMessenger(), RecordingMessenger()]
+    engines.forEach { reporter.attach($0) }
+    reporter.attach(engines[0])
+    reporter.report(status)
+
+    for engine in engines {
+      XCTAssertEqual(engine.channels.count, 1)
+      XCTAssertTrue(engine.channels[0].hasSuffix("GeofenceStatusFlutterApi.onStatusChanged"))
+    }
+  }
+
+  func testTheReporterDoesNotKeepAnEngineThatIsGone() {
+    let reporter = GeofencingStatusReporter()
+    weak var gone: RecordingMessenger?
+    autoreleasepool {
+      let messenger = RecordingMessenger()
+      gone = messenger
+      reporter.attach(messenger)
+    }
+    XCTAssertNil(gone)
+    reporter.report(status)
+  }
+
+  func testTheStatusIsAnsweredOnTheMainThread() {
+    let answered = expectation(description: "answered")
+    GeofenceForegroundServicePlugin().getGeofencingStatus { result in
+      XCTAssertTrue(Thread.isMainThread)
+      XCTAssertEqual(try? result.get().isServiceRunning, false)
+      answered.fulfill()
+    }
+    wait(for: [answered], timeout: 5)
+  }
+
   // MARK: - Messages
 
   private func message(
@@ -575,4 +624,24 @@ private final class FakeBackgroundTime {
   }
 
   func expireAll() { held.values.forEach { $0() } }
+}
+
+/// Records what the plugin sends to Dart. Nobody answers, as in an engine that does not listen.
+private final class RecordingMessenger: NSObject, FlutterBinaryMessenger {
+  private(set) var channels: [String] = []
+
+  func send(onChannel channel: String, message: Data?) {
+    channels.append(channel)
+  }
+
+  func send(onChannel channel: String, message: Data?, binaryReply callback: FlutterBinaryReply?) {
+    channels.append(channel)
+    callback?(nil)
+  }
+
+  func setMessageHandlerOnChannel(
+    _ channel: String, binaryMessageHandler handler: FlutterBinaryMessageHandler?
+  ) -> FlutterBinaryMessengerConnection { 0 }
+
+  func cleanUpConnection(_ connection: FlutterBinaryMessengerConnection) {}
 }

@@ -136,6 +136,24 @@ class LocationMessage {
   double? accuracyMeters;
 }
 
+/// Mirrors `GeofencingPermission`.
+enum PermissionMessage { notDetermined, denied, whileInUse, always }
+
+/// Mirrors `GeofencingStatus`.
+class StatusMessage {
+  StatusMessage({
+    required this.permission,
+    required this.isPreciseLocationAllowed,
+    required this.isLocationTurnedOn,
+    required this.isServiceRunning,
+  });
+
+  PermissionMessage permission;
+  bool isPreciseLocationAllowed;
+  bool isLocationTurnedOn;
+  bool isServiceRunning;
+}
+
 /// Calls from the app's engine, or from a background engine, to the plugin.
 ///
 /// Failures that are errors today stay errors, with the same codes.
@@ -161,6 +179,19 @@ abstract class GeofenceHostApi {
 
   /// The ids of the zones being monitored, in no particular order.
   List<String> getGeofenceZoneIds();
+
+  @asyncCallback
+  StatusMessage getGeofencingStatus();
+}
+
+/// Calls from the plugin to every engine it is attached to.
+@FlutterApi()
+abstract class GeofenceStatusFlutterApi {
+  /// Something the status depends on may have changed. Can repeat the last
+  /// status: Dart leaves repeats out. Engines whose Dart does not listen have no
+  /// handler, so the native sides ignore a failure.
+  @asyncCallback
+  void onStatusChanged(StatusMessage status);
 }
 
 /// Calls from the headless background engine to the `BackgroundWorker` that

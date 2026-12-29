@@ -62,6 +62,7 @@ class GeofenceForegroundServicePlugin : FlutterPlugin, GeofenceHostApi, Activity
 
     private lateinit var context: Context
     private lateinit var serviceIntent: Intent
+    private var statusReporter: GeofencingStatusReporter? = null
 
     private var channelId: String? = null
     private var contentTitle: String? = null
@@ -84,6 +85,8 @@ class GeofenceForegroundServicePlugin : FlutterPlugin, GeofenceHostApi, Activity
                 if (activity === activityBinding?.activity) {
                     maybeStopServiceIfBackgroundLocationRevoked()
                     GeofenceRestorer.retryRefusedServiceRestart(context)
+                    // The user may come back from the settings or from a permission dialog.
+                    GeofencingStatusReporter.statusMayHaveChanged()
                 }
             }
 
@@ -106,6 +109,7 @@ class GeofenceForegroundServicePlugin : FlutterPlugin, GeofenceHostApi, Activity
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         GeofenceHostApi.setUp(flutterPluginBinding.binaryMessenger, this)
         context = flutterPluginBinding.applicationContext
+        statusReporter = GeofencingStatusReporter(context, flutterPluginBinding.binaryMessenger).also { it.start() }
         // A reboot or an app update whose broadcast never reached GeofenceBootReceiver.
         try {
             GeofenceRestorer.restoreIfMissed(context)
@@ -129,10 +133,17 @@ class GeofenceForegroundServicePlugin : FlutterPlugin, GeofenceHostApi, Activity
         }
 
     override fun isForegroundServiceRunning(): Boolean = orInvalidArguments("isForegroundServiceRunning") {
-        // One that is only waiting for handlers is stopped as far as the app is concerned. It
-        // has to call start again to keep it.
-        context.isServiceRunning(GeofenceForegroundService::class.java) && !GeofenceForegroundService.isStopping
+        GeofencingStatusReporter.isServiceRunning(context)
     }
+
+    override fun getGeofencingStatus(callback: (Result<StatusMessage>) -> Unit) = callback(
+        try {
+            Result.success(GeofencingStatusReporter.read(context))
+        } catch (e: Exception) {
+            Log.e("GeofenceService", "Could not read the geofencing status", e)
+            Result.failure(FlutterError("status_unavailable", e.message, null))
+        }
+    )
 
     override fun addGeofence(zone: ZoneMessage, callback: (Result<Boolean>) -> Unit) {
         val mapped = try {
@@ -238,16 +249,21 @@ class GeofenceForegroundServicePlugin : FlutterPlugin, GeofenceHostApi, Activity
 
     private fun maybeStopServiceIfBackgroundLocationRevoked() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        if (!context.isServiceRunning(GeofenceForegroundService::class.java)) return
         val granted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_BACKGROUND_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) {
+        if (granted) return
+        if (context.isServiceRunning(GeofenceForegroundService::class.java)) {
             try {
                 sendStopServiceIntent()
             } catch (_: Exception) {
             }
+        } else if (SharedPreferenceHelper.isServiceActive(context)) {
+            // Android ended the service with the app and never started it again, so it could not
+            // say so itself.
+            SharedPreferenceHelper.setServiceActive(context, false)
+            PermissionRequiredNotification.post(context)
         }
     }
 
@@ -427,6 +443,8 @@ class GeofenceForegroundServicePlugin : FlutterPlugin, GeofenceHostApi, Activity
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         GeofenceHostApi.setUp(binding.binaryMessenger, null)
+        statusReporter?.stop()
+        statusReporter = null
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {

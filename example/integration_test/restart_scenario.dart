@@ -7,7 +7,9 @@
 // ends after GEOFENCE_EXPIRY_SECONDS (default 120). Later launches change
 // nothing, so opening the app does not redo the setup. They report every 2
 // seconds that they still run: iOS suspends the app when the plugin does not
-// start the service again.
+// start the service again. They do what the README says about a lost
+// permission: report the status, and once a problem is solved start the service
+// and add "keep" again.
 //
 // When "keep" is entered, the handler replaces it with "next", 2 km south: a
 // zone that was added while the app was not running. When "next" is entered, the
@@ -60,6 +62,43 @@ void callbackDispatcher() {
   );
 }
 
+Future<bool> _start(GeofenceForegroundService service) =>
+    service.startGeofencingService(
+      notificationChannelId: 'restart_scenario',
+      contentTitle: 'Restart scenario',
+      contentText: 'Watching two zones',
+      callbackDispatcher: callbackDispatcher,
+    );
+
+void _recoverFromProblems() {
+  final service = GeofenceForegroundService();
+  var hadProblem = false;
+  service.onStatusChanged.listen((status) async {
+    // ignore: avoid_print
+    print(
+      'SCENARIO_STATUS ${status.permission.name} '
+      'problems=${status.problems.map((p) => p.name).join(',')} '
+      'running=${status.isServiceRunning}',
+    );
+    if (!status.canMonitorZones) {
+      hadProblem = true;
+    } else if (hadProblem) {
+      hadProblem = false;
+      final started = await _start(service);
+      final added = await service.addGeofenceZone(
+        zone: Zone(
+          id: 'keep',
+          radius: 200,
+          coordinates: [LatLng.degree(37.4219983, -122.084)],
+          triggers: const [GeofenceEventType.enter, GeofenceEventType.exit],
+        ),
+      );
+      // ignore: avoid_print
+      print('SCENARIO_RECOVERED started=$started added=$added');
+    }
+  });
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
@@ -79,16 +118,12 @@ Future<void> main() async {
     print('SCENARIO_RELAUNCHED');
     // ignore: avoid_print
     Timer.periodic(const Duration(seconds: 2), (_) => print('SCENARIO_ALIVE'));
+    _recoverFromProblems();
     return;
   }
 
   final service = GeofenceForegroundService();
-  final started = await service.startGeofencingService(
-    notificationChannelId: 'restart_scenario',
-    contentTitle: 'Restart scenario',
-    contentText: 'Watching two zones',
-    callbackDispatcher: callbackDispatcher,
-  );
+  final started = await _start(service);
   await service.removeAllGeoFences();
   final inside = LatLng.degree(37.4219983, -122.084);
   const triggers = [GeofenceEventType.enter, GeofenceEventType.exit];

@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'geofence_foreground_service_platform_interface.dart';
 import 'constants/location_update_mode.dart';
 import 'models/background_task_handlers.dart';
+import 'models/geofencing_status.dart';
 import 'models/notification_icon_data.dart';
 import 'models/zone.dart';
 
@@ -206,6 +207,33 @@ class GeofenceForegroundService {
   Future<Set<String>> getGeofenceZoneIds() {
     return GeofenceForegroundServicePlatform.instance.getGeofenceZoneIds();
   }
+
+  /// Returns whether zones can be monitored right now, and what is in the way
+  /// if not: a missing permission, or location being turned off.
+  ///
+  /// Check it when the app opens. When the user takes a permission away,
+  /// Android ends the app, so nothing can tell your code at that moment.
+  ///
+  /// Once the problem is solved, call [startGeofencingService] and add the
+  /// zones again.
+  ///
+  /// Google Location Accuracy on Android is not covered. While that is off,
+  /// adding a zone resolves to false.
+  ///
+  /// Like [getGeofenceZoneIds] this throws a `PlatformException` when the
+  /// platform call fails.
+  Future<GeofencingStatus> getGeofencingStatus() {
+    return GeofenceForegroundServicePlatform.instance.getGeofencingStatus();
+  }
+
+  /// The current [GeofencingStatus], followed by a new one whenever it changes.
+  ///
+  /// Every listener gets the current status first, so listening when the app
+  /// starts also covers what happened while it was not running. Changes arrive
+  /// only while the app runs; a permission changed in the system settings can
+  /// be reported once the user is back in the app.
+  Stream<GeofencingStatus> get onStatusChanged =>
+      GeofenceForegroundServicePlatform.instance.onStatusChanged;
 }
 
 /// Returns why [zone] cannot be monitored, or null when it is valid.

@@ -3,6 +3,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'constants/location_update_mode.dart';
 import 'geofence_foreground_service_method_channel.dart';
 import 'models/background_task_handlers.dart';
+import 'models/geofencing_status.dart';
 import 'models/notification_icon_data.dart';
 import 'models/zone.dart';
 
@@ -98,5 +99,15 @@ abstract class GeofenceForegroundServicePlatform extends PlatformInterface {
   /// The ids of the zones that are being monitored.
   Future<Set<String>> getGeofenceZoneIds() {
     throw UnimplementedError('getGeofenceZoneIds() has not been implemented.');
+  }
+
+  /// Whether zones can be monitored right now.
+  Future<GeofencingStatus> getGeofencingStatus() {
+    throw UnimplementedError('getGeofencingStatus() has not been implemented.');
+  }
+
+  /// The current status, and then every change of it.
+  Stream<GeofencingStatus> get onStatusChanged {
+    throw UnimplementedError('onStatusChanged has not been implemented.');
   }
 }

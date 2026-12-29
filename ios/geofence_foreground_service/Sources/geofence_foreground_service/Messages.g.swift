@@ -195,6 +195,14 @@ enum LocationUpdateModeMessage: Int, CaseIterable {
   case off = 2
 }
 
+/// Mirrors `GeofencingPermission`.
+enum PermissionMessage: Int, CaseIterable {
+  case notDetermined = 0
+  case denied = 1
+  case whileInUse = 2
+  case always = 3
+}
+
 /// Generated class from Pigeon that represents data sent in messages.
 struct CoordinateMessage: Hashable, CustomStringConvertible {
   var latitude: Double
@@ -506,6 +514,58 @@ struct LocationMessage: Hashable, CustomStringConvertible {
   }
 }
 
+/// Mirrors `GeofencingStatus`.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct StatusMessage: Hashable, CustomStringConvertible {
+  var permission: PermissionMessage
+  var isPreciseLocationAllowed: Bool
+  var isLocationTurnedOn: Bool
+  var isServiceRunning: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> StatusMessage? {
+    let permission = pigeonVar_list[0] as! PermissionMessage
+    let isPreciseLocationAllowed = pigeonVar_list[1] as! Bool
+    let isLocationTurnedOn = pigeonVar_list[2] as! Bool
+    let isServiceRunning = pigeonVar_list[3] as! Bool
+
+    return StatusMessage(
+      permission: permission,
+      isPreciseLocationAllowed: isPreciseLocationAllowed,
+      isLocationTurnedOn: isLocationTurnedOn,
+      isServiceRunning: isServiceRunning
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      permission,
+      isPreciseLocationAllowed,
+      isLocationTurnedOn,
+      isServiceRunning,
+    ]
+  }
+  static func == (lhs: StatusMessage, rhs: StatusMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.permission, rhs.permission) && MessagesPigeonInternal.deepEquals(lhs.isPreciseLocationAllowed, rhs.isPreciseLocationAllowed) && MessagesPigeonInternal.deepEquals(lhs.isLocationTurnedOn, rhs.isLocationTurnedOn) && MessagesPigeonInternal.deepEquals(lhs.isServiceRunning, rhs.isServiceRunning)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("StatusMessage")
+    MessagesPigeonInternal.deepHash(value: permission, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: isPreciseLocationAllowed, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: isLocationTurnedOn, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: isServiceRunning, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "StatusMessage(permission: \(String(describing: permission)), isPreciseLocationAllowed: \(String(describing: isPreciseLocationAllowed)), isLocationTurnedOn: \(String(describing: isLocationTurnedOn)), isServiceRunning: \(String(describing: isServiceRunning)))"
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -516,15 +576,23 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       }
       return nil
     case 130:
-      return CoordinateMessage.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return PermissionMessage(rawValue: enumResultAsInt)
+      }
+      return nil
     case 131:
-      return ZoneMessage.fromList(self.readValue() as! [Any?])
+      return CoordinateMessage.fromList(self.readValue() as! [Any?])
     case 132:
-      return NotificationIconMessage.fromList(self.readValue() as! [Any?])
+      return ZoneMessage.fromList(self.readValue() as! [Any?])
     case 133:
-      return StartServiceMessage.fromList(self.readValue() as! [Any?])
+      return NotificationIconMessage.fromList(self.readValue() as! [Any?])
     case 134:
+      return StartServiceMessage.fromList(self.readValue() as! [Any?])
+    case 135:
       return LocationMessage.fromList(self.readValue() as! [Any?])
+    case 136:
+      return StatusMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -536,20 +604,26 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     if let value = value as? LocationUpdateModeMessage {
       super.writeByte(129)
       super.writeValue(value.rawValue)
-    } else if let value = value as? CoordinateMessage {
+    } else if let value = value as? PermissionMessage {
       super.writeByte(130)
-      super.writeValue(value.toList())
-    } else if let value = value as? ZoneMessage {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? CoordinateMessage {
       super.writeByte(131)
       super.writeValue(value.toList())
-    } else if let value = value as? NotificationIconMessage {
+    } else if let value = value as? ZoneMessage {
       super.writeByte(132)
       super.writeValue(value.toList())
-    } else if let value = value as? StartServiceMessage {
+    } else if let value = value as? NotificationIconMessage {
       super.writeByte(133)
       super.writeValue(value.toList())
-    } else if let value = value as? LocationMessage {
+    } else if let value = value as? StartServiceMessage {
       super.writeByte(134)
+      super.writeValue(value.toList())
+    } else if let value = value as? LocationMessage {
+      super.writeByte(135)
+      super.writeValue(value.toList())
+    } else if let value = value as? StatusMessage {
+      super.writeByte(136)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -587,6 +661,7 @@ protocol GeofenceHostApi {
   func removeAllGeoFences(completion: @escaping (Result<Bool, Error>) -> Void)
   /// The ids of the zones being monitored, in no particular order.
   func getGeofenceZoneIds() throws -> [String]
+  func getGeofencingStatus(completion: @escaping (Result<StatusMessage, Error>) -> Void)
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -715,6 +790,63 @@ class GeofenceHostApiSetup {
       }
     } else {
       getGeofenceZoneIdsChannel.setMessageHandler(nil)
+    }
+    let getGeofencingStatusChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.geofence_foreground_service.GeofenceHostApi.getGeofencingStatus\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getGeofencingStatusChannel.setMessageHandler { _, reply in
+        api.getGeofencingStatus { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getGeofencingStatusChannel.setMessageHandler(nil)
+    }
+  }
+}
+
+/// Calls from the plugin to every engine it is attached to.
+///
+/// Generated protocol from Pigeon that represents Flutter messages that can be called from Swift.
+protocol GeofenceStatusFlutterApiProtocol {
+  /// Something the status depends on may have changed. Can repeat the last
+  /// status: Dart leaves repeats out. Engines whose Dart does not listen have no
+  /// handler, so the native sides ignore a failure.
+  func onStatusChanged(status statusArg: StatusMessage, completion: @escaping (Result<Void, PigeonError>) -> Void)
+}
+class GeofenceStatusFlutterApi: GeofenceStatusFlutterApiProtocol {
+  private let binaryMessenger: FlutterBinaryMessenger
+  private let messageChannelSuffix: String
+  init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
+    self.binaryMessenger = binaryMessenger
+    self.messageChannelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+  }
+  var codec: MessagesPigeonCodec {
+    return MessagesPigeonCodec.shared
+  }
+  /// Something the status depends on may have changed. Can repeat the last
+  /// status: Dart leaves repeats out. Engines whose Dart does not listen have no
+  /// handler, so the native sides ignore a failure.
+  func onStatusChanged(status statusArg: StatusMessage, completion: @escaping (Result<Void, PigeonError>) -> Void) {
+    let channelName: String = "dev.flutter.pigeon.geofence_foreground_service.GeofenceStatusFlutterApi.onStatusChanged\(messageChannelSuffix)"
+    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+    channel.sendMessage([statusArg] as [Any?]) { response in
+      guard let listResponse = response as? [Any?] else {
+        completion(.failure(createConnectionError(withChannelName: channelName)))
+        return
+      }
+      if listResponse.count > 1 {
+        let code: String = listResponse[0] as! String
+        let message: String? = nilOrValue(listResponse[1])
+        let details: String? = nilOrValue(listResponse[2])
+        completion(.failure(PigeonError(code: code, message: message, details: details)))
+      } else {
+        completion(.success(()))
+      }
     }
   }
 }

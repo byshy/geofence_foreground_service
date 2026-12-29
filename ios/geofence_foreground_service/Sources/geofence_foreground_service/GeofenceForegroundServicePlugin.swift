@@ -41,6 +41,7 @@ public class GeofenceForegroundServicePlugin: NSObject, FlutterPlugin {
     private var locationManager = CLLocationManager()
 
     private lazy var triggerQueue = TriggerQueue()
+    private let statusReporter = GeofencingStatusReporter()
 
     /// Set by tests. Removal goes through this; `nil` means `locationManager`.
     var regionMonitorOverride: RegionMonitoring?
@@ -102,6 +103,35 @@ public class GeofenceForegroundServicePlugin: NSObject, FlutterPlugin {
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         GeofenceHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: shared)
+        shared.statusReporter.attach(registrar.messenger())
+    }
+
+    /// Main thread only, and answers there.
+    private func readStatus(_ completion: @escaping (StatusMessage) -> Void) {
+        // Blocks while Core Location looks it up, so not on the main thread.
+        DispatchQueue.global(qos: .userInitiated).async {
+            let isTurnedOn = CLLocationManager.locationServicesEnabled()
+            DispatchQueue.main.async {
+                completion(self.status(isLocationTurnedOn: isTurnedOn))
+            }
+        }
+    }
+
+    private func status(isLocationTurnedOn: Bool) -> StatusMessage {
+        var isPrecise = true
+        if #available(iOS 14.0, *) {
+            isPrecise = locationManager.accuracyAuthorization == .fullAccuracy
+        }
+        return StatusMessage(
+            permission: GeofencingStatusReporter.permission(currentAuthorizationStatus),
+            isPreciseLocationAllowed: isPrecise,
+            isLocationTurnedOn: isLocationTurnedOn,
+            isServiceRunning: locationManager.allowsBackgroundLocationUpdates
+        )
+    }
+
+    private func statusMayHaveChanged() {
+        readStatus { self.statusReporter.report($0) }
     }
 
     /// Removes the zone from Core Location. Zone ids that are not monitored are a success, as on
@@ -405,6 +435,7 @@ extension GeofenceForegroundServicePlugin: GeofenceHostApi {
         // Region monitoring wakes the app on its own; continuous updates are optional.
         locationManager.allowsBackgroundLocationUpdates = true
         locationManager.pausesLocationUpdatesAutomatically = false
+        statusMayHaveChanged()
         switch mode {
         case .off:
             locationManager.stopUpdatingLocation()
@@ -438,6 +469,7 @@ extension GeofenceForegroundServicePlugin: GeofenceHostApi {
         locationManager.stopUpdatingLocation()
         locationManager.stopMonitoringSignificantLocationChanges()
         clearPendingInitialStates()
+        statusMayHaveChanged()
         return true
     }
 
@@ -475,6 +507,10 @@ extension GeofenceForegroundServicePlugin: GeofenceHostApi {
     func getGeofenceZoneIds() throws -> [String] {
         return Array(monitoredZoneIds)
     }
+
+    func getGeofencingStatus(completion: @escaping (Result<StatusMessage, Error>) -> Void) {
+        readStatus { completion(.success($0)) }
+    }
 }
 
 private enum GeofenceTrigger {
@@ -489,6 +525,17 @@ extension GeofenceForegroundServicePlugin: CLLocationManagerDelegate {
     public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         // A first fix may be what a zone was waiting for to learn whether the device is inside.
         retryPendingInitialStates()
+    }
+
+    // Also called when Location Services are turned on or off. iOS 14 and newer.
+    @available(iOS 14.0, *)
+    public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        statusMayHaveChanged()
+    }
+
+    // iOS 13.
+    public func locationManager(_ manager: CLLocationManager, didChangeAuthorization status: CLAuthorizationStatus) {
+        statusMayHaveChanged()
     }
 
     public func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {

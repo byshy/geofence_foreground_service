@@ -1,6 +1,7 @@
 import 'package:geofence_foreground_service/constants/location_update_mode.dart';
 import 'package:geofence_foreground_service/geofence_foreground_service_platform_interface.dart';
 import 'package:geofence_foreground_service/models/background_task_handlers.dart';
+import 'package:geofence_foreground_service/models/geofencing_status.dart';
 import 'package:geofence_foreground_service/models/notification_icon_data.dart';
 import 'package:geofence_foreground_service/models/zone.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -105,4 +106,16 @@ class FakeGeofenceForegroundServicePlatform
 
   @override
   Future<Set<String>> getGeofenceZoneIds() async => {...registeredZoneIds};
+
+  @override
+  Future<GeofencingStatus> getGeofencingStatus() async => GeofencingStatus(
+    permission: GeofencingPermission.always,
+    isPreciseLocationAllowed: true,
+    isLocationTurnedOn: true,
+    isServiceRunning: serviceRunning,
+  );
+
+  @override
+  Stream<GeofencingStatus> get onStatusChanged =>
+      Stream.fromFuture(getGeofencingStatus());
 }

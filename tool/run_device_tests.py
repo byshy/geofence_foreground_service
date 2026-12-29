@@ -251,6 +251,19 @@ class Android:
                             self.adb('shell', 'dumpsys', 'package', 'com.google.android.gms'))
         return version is not None and int(version[1]) < 22
 
+    def service_runs(self):
+        services = self.adb('shell', 'dumpsys', 'activity', 'services', ANDROID_PACKAGE)
+        # Only active ones have the "*". The dump can also name the last service that timed out.
+        return bool(re.search(r'\* ServiceRecord\{[^}]*GeofenceForegroundService', services))
+
+    def location_off(self):
+        self.set_location_enabled(False)
+        return 'ok'
+
+    def location_on(self):
+        self.set_location_enabled(True)
+        return 'ok'
+
     def launch(self, package):
         # Without --pct-syskeys, monkey fails on emulators that have no physical keys.
         self.adb('shell', 'monkey', '-p', package, '--pct-syskeys', '0', '-c',
@@ -385,9 +398,14 @@ class AndroidScenarios(Scenarios):
 
     def registered_geofences(self):
         """How many geofences Play services holds for the app (without and with an expiry)."""
-        dump = self.device.adb('shell', 'dumpsys', 'activity', 'service',
-                               'com.google.android.gms/com.google.android.location.internal.'
-                               'GoogleLocationManagerService', check=False)
+        for _ in range(5):
+            dump = self.device.adb('shell', 'dumpsys', 'activity', 'service',
+                                   'com.google.android.gms/com.google.android.location.internal.'
+                                   'GoogleLocationManagerService', check=False)
+            # A busy device can take too long, which says nothing about the geofences.
+            if 'Failure while dumping' not in dump:
+                break
+            time.sleep(5)
         if 'GeofenceRequest(' not in dump:
             # Old Play services (seen in 20.24 and 21.45) print the number.
             count = re.search(r'Package: ' + re.escape(ANDROID_PACKAGE) + r', count: (\d+)', dump)
@@ -595,7 +613,7 @@ class AndroidScenarios(Scenarios):
                                                   'AndroidRuntime:E', check=False)
             answered = self.wait_for(
                 lambda: 'answered' if re.search('Starting FGS with type location', service_log())
-                else '', 'answered', 90)
+                else '', 'answered', 240)  # a busy emulator sends the boot broadcast minutes late
             time.sleep(5)  # Android starts the service again after a crash
             self.check(f'{name}: Android refuses the service', answered)
             self.check(f'{name}: the app does not crash',
@@ -706,16 +724,48 @@ class AndroidScenarios(Scenarios):
             self.device.foreground()
             shown = self.wait_for(lambda: self.device.notification_shown('Permission', 'Required'),
                                   'ok', 60)
-        services = self.device.adb('shell', 'dumpsys', 'activity', 'services', ANDROID_PACKAGE)
         self.check('permission revoked: "Permission Required" is posted', shown,
                    f'(needed the app to be opened: {opened})')
+        # It posts the notification just before it stops.
         self.check('permission revoked: the service stops',
-                   'GeofenceForegroundService' not in services)
+                   self.wait_for(lambda: '' if self.device.service_runs() else 'stopped',
+                                 'stopped', 15))
+        if not opened:
+            self.device.foreground()
+        self.check('permission revoked: the app is told when it is opened',
+                   self.wait_for(self.log, 'SCENARIO_STATUS whileInUse problems='
+                                 'backgroundPermissionMissing running=false', 60))
+        self.device.background()
+        self.device.grant()
+        self.device.foreground()
+        self.check('permission given back: the app is told and starts again',
+                   self.wait_for(self.log, 'SCENARIO_RECOVERED started=true added=true', 60))
+        self.check('permission given back: the service runs',
+                   self.wait_for(self.log, 'problems= running=true', 30))
+        self.check('permission given back: zones trigger the handler', self.enters('keep'))
+
+    def revoked_without_restart(self):
+        name = 'permission revoked, the service not restarted'
+        if self.device.sdk() < 29:
+            print(f'@@SCENARIO SKIP {name}: there is no background location permission before '
+                  'Android 10', flush=True)
+            return
+        if not self.fresh_install():
+            return self.check(f'{name}: setup', False)
+        # Android can cancel the restart ("app idle"). A force stop does it every time.
+        self.device.adb('shell', f'pm revoke {ANDROID_PACKAGE} android.permission.'
+                        f'ACCESS_BACKGROUND_LOCATION; am force-stop {ANDROID_PACKAGE}')
+        time.sleep(5)
+        early = self.device.notification_shown('Permission', 'Required') == 'ok'
+        self.device.foreground()
+        shown = self.wait_for(lambda: self.device.notification_shown('Permission', 'Required'), 'ok', 60)
+        self.check(f'{name}: "Permission Required" is posted when the app is opened',
+                   shown and not early, f'(before: {early})')
 
     def run(self, only=()):
         for name in ['killed', 'swiped', 'updated', 'updated_and_opened', 'rebooted',
                      'rebooted_location_off', 'updated_location_off', 'added_location_off',
-                     'killed_location_off', 'location_toggled', 'revoked']:
+                     'killed_location_off', 'location_toggled', 'revoked', 'revoked_without_restart']:
             if not only or name in only:
                 getattr(self, name)()
         self.device.adb('uninstall', ANDROID_PACKAGE, check=False)
@@ -772,6 +822,17 @@ class IOSScenarios(Scenarios):
                        self.wait_for(self.log, 'SCENARIO_EVENT next:enter', 240))
             self.check('app terminated: iOS suspends it after the handler stopped the service',
                        not self.still_runs_after(45))
+            # Unlike Android, iOS lets the app run on when a permission changes.
+            run('xcrun', 'simctl', 'launch', udid, IOS_BUNDLE)
+            time.sleep(5)
+            for change, service, told in [
+                    ('grant', 'location', 'SCENARIO_STATUS whileInUse problems=backgroundPermissionMissing'),
+                    ('grant', 'location-always', 'SCENARIO_RECOVERED started=true added=true'),
+                    ('revoke', 'location', 'SCENARIO_STATUS denied problems=locationPermissionMissing')]:
+                seen = len(self.log())
+                run('xcrun', 'simctl', 'privacy', udid, change, service, IOS_BUNDLE)
+                self.check(f'permission changed ({change} {service}): the running app is told',
+                           self.wait_for(lambda: self.log()[seen:], told, 30))
         finally:
             stream.terminate()
             run('xcrun', 'simctl', 'uninstall', udid, IOS_BUNDLE, check=False)
@@ -780,7 +841,8 @@ class IOSScenarios(Scenarios):
 def scenarios(platform, device, only=()):
     """`only` names Android scenarios to run: killed, swiped, updated,
     updated_and_opened, rebooted, rebooted_location_off, updated_location_off,
-    added_location_off, killed_location_off, location_toggled, revoked. Default all."""
+    added_location_off, killed_location_off, location_toggled, revoked,
+    revoked_without_restart. Default all."""
     app = build_scenario_app(platform)
     runner = AndroidScenarios(device, app) if platform == 'android' else IOSScenarios(device, app)
     try:

@@ -1,7 +1,10 @@
-## 1.10.1
+## 1.11.0
+* Dart/Android/iOS: new `getGeofencingStatus` and `onStatusChanged`, which tell the app when a missing permission or location being off keeps zone events from arriving, and whether the service runs. Previously the app was not told when the user took a permission away. See [Knowing when something is in the way](https://github.com/byshy/geofence_foreground_service#knowing-when-something-is-in-the-way)
+* Platform interface: added `getGeofencingStatus` and `onStatusChanged`. Test doubles that use `implements GeofenceForegroundServicePlatform` must add them
 * Android: fix a crash (`SecurityException`) when the service starts in the background while location is off, for example after a reboot or an app update. The service now stops cleanly. Thanks to [@pratikPSB](https://github.com/pratikPSB)
 * Android: fix zones that never reported an event because location was off when they were added, or when they were registered again after a reboot or an app update. The plugin now registers them again once location is on: right away if the app is running, and otherwise when it is next opened. If the service was running before, it starts again too, and a service that was started while location was off now gets locations once it is on
 * Android: a zone that could not be registered again after a reboot or an app update, for example because Google Location Accuracy was off, is now tried again when the app is next opened. Previously it stayed inactive until the next reboot or update
+* Android: the "Permission Required" notification is now also posted when Android ends the service before it could notice that the background location permission was revoked: right away if possible, and otherwise when the app is opened. Previously the service could stop without it
 * Docs: the README has [measured battery use](https://github.com/byshy/geofence_foreground_service#measured-battery-use) of each `locationUpdateMode` on Android and iOS, and says which one to choose
 
 ## 1.10.0

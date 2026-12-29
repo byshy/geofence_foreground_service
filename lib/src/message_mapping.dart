@@ -3,6 +3,7 @@ import 'package:latlng/latlng.dart';
 import '../constants/json_keys.dart';
 import '../constants/location_update_mode.dart';
 import '../models/geofence_event.dart';
+import '../models/geofencing_status.dart';
 import '../models/notification_icon_data.dart';
 import '../models/zone.dart';
 import 'messages.g.dart';
@@ -55,6 +56,18 @@ NotificationIconMessage notificationIconToMessage(NotificationIconData data) {
     backgroundColorRgb: json[JsonKeys.backgroundColorRgb] as String?,
   );
 }
+
+GeofencingStatus statusFromMessage(StatusMessage message) => GeofencingStatus(
+  permission: switch (message.permission) {
+    PermissionMessage.notDetermined => GeofencingPermission.notDetermined,
+    PermissionMessage.denied => GeofencingPermission.denied,
+    PermissionMessage.whileInUse => GeofencingPermission.whileInUse,
+    PermissionMessage.always => GeofencingPermission.always,
+  },
+  isPreciseLocationAllowed: message.isPreciseLocationAllowed,
+  isLocationTurnedOn: message.isLocationTurnedOn,
+  isServiceRunning: message.isServiceRunning,
+);
 
 GeofenceLocation locationFromMessage(LocationMessage message) =>
     GeofenceLocation(

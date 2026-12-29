@@ -29,6 +29,8 @@ leaves an area, also when your app is in the background or was terminated.
 - **Starting state.** Learn right away whether the device is
   [inside or outside](#knowing-the-starting-state) a new zone
 - **Event location** with its [accuracy and time](#getting-the-location-of-an-event)
+- **Problem reports.** Learn when a [lost permission or location being off](#knowing-when-something-is-in-the-way)
+  keeps events from arriving
 - **Change zones from the background handler**, to
   [watch more places than the OS limit](#changing-zones-from-the-background-handler)
 - **Add several zones at once**, [rolled back](#adding-several-zones-at-once) if one of them fails
@@ -503,6 +505,45 @@ zone is monitored, add it again: a zone with the same id is replaced.
 Unlike the other methods this one throws a `PlatformException` if it fails, so that a failure does
 not look like "no zones".
 
+### Knowing when something is in the way
+
+The user can take a permission away or turn location off at any time. `getGeofencingStatus` says whether
+zones can be monitored right now, and what is in the way if not. `onStatusChanged` gives the current
+status first and then every change. Listen to it on every start of the app while geofencing is on:
+
+```dart
+var hadProblem = false;
+
+GeofenceForegroundService().onStatusChanged.listen((status) async {
+  if (!status.canMonitorZones) {
+    hadProblem = true;
+    showProblems(status.problems); // yours: explain it, and offer openAppSettings()
+  } else if (hadProblem) {
+    hadProblem = false;
+    await startGeofencing(); // yours: starts the service and adds the zones again
+  }
+});
+```
+
+| `GeofencingProblem` | What the user has to do |
+|---|---|
+| `locationPermissionMissing` | Allow the location |
+| `backgroundPermissionMissing` | Choose "Allow all the time" on Android, "Always" on iOS |
+| `preciseLocationMissing` | Allow the precise location |
+| `locationTurnedOff` | Turn on location for the device |
+
+`status.isServiceRunning` says whether the service runs. It is not a problem by itself, because only your
+app knows whether it should.
+
+> [!IMPORTANT]
+> **Your code cannot run at the moment a permission is taken away** on Android, because Android ends the
+> app. It finds out the next time the app is opened. Until then the user usually sees the plugin's
+> "Permission Required" notification, if the app may show notifications.
+
+The status does not cover Google Location Accuracy on Android, which must be on too. While it is off,
+`addGeofenceZone` returns `false`. [Behaviour in detail](doc/behaviour.md#the-geofencing-status) has the
+other limits.
+
 ### Removing zones and stopping the service
 
 ```dart
@@ -787,7 +828,9 @@ updates, expiry, timing and background limits.
   [iOS starts the app for a zone](doc/behaviour.md#ios-in-the-background).
 - **A force stop removes the zones.** If the user force stops the app in the Android settings, add them
   again when the app is opened.
-- **Revoking the background location permission stops the service** on Android 10 and newer.
+- **Revoking the background location permission stops the service** on Android 10 and newer. It does not
+  start again by itself when the permission is back:
+  [listen to the status](#knowing-when-something-is-in-the-way) and start it.
 
 ## Troubleshooting
 
@@ -799,6 +842,7 @@ updates, expiry, timing and background limits.
 | No events on iOS after the app was closed | `setPluginRegistrantCallback` is missing in `application(_:didFinishLaunchingWithOptions:)`, or "Always" was not granted |
 | The iOS app crashes when the service starts | The `Location updates` background mode is missing |
 | A car drives through a zone without an event | The zone is too narrow for the [location interval](#reducing-battery-use) |
+| Events stopped after they worked before | The user took a permission away or turned location off. Check [`getGeofencingStatus`](#knowing-when-something-is-in-the-way) |
 | Events come minutes late on Android | The mode is `balanced` or `off` |
 
 [The troubleshooting guide](doc/troubleshooting.md) has more, with the error codes, and
