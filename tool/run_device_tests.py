@@ -14,8 +14,8 @@ location, so locationUpdateMode balanced and off are tested there too.
 
 `scenarios` instead runs integration_test/restart_scenario.dart, a release
 build on Android, through what ends the app: the process being killed,
-swiping the app away, a reboot, an app update and a revoked permission on Android, and the app being
-terminated on iOS:
+swiping the app away, a reboot, an app update, location being off during those or while zones are
+added, and a revoked permission on Android, and the app being terminated on iOS:
   python3 -I tool/run_device_tests.py scenarios android emulator-5554
   python3 -I tool/run_device_tests.py scenarios ios <simulator udid>
 """
@@ -122,8 +122,11 @@ class Android:
             permissions.append('POST_NOTIFICATIONS')
         for permission in permissions:
             self.adb('shell', 'pm', 'grant', ANDROID_PACKAGE, f'android.permission.{permission}')
-        self.adb('shell', 'settings', 'put', 'secure', 'location_mode', '3')
+        self.set_location_enabled(True)
         return 'ok'
+
+    def set_location_enabled(self, enabled):
+        self.adb('shell', 'settings', 'put', 'secure', 'location_mode', '3' if enabled else '0')
 
     def move(self, lat, lng):
         self.location = (lat, lng)
@@ -360,7 +363,7 @@ class AndroidScenarios(Scenarios):
     def mark_log(self):
         self.since = self.device.adb('shell', "date '+%m-%d %H:%M:%S.000'").strip()
 
-    def fresh_install(self):
+    def fresh_install(self, location=True):
         self.device.adb('uninstall', ANDROID_PACKAGE, check=False)
         self.device.adb('install', self.apk)
         self.device.grant()
@@ -370,6 +373,9 @@ class AndroidScenarios(Scenarios):
             time.sleep(15)
         self.device.adb('logcat', '-c', check=False)
         self.mark_log()
+        if not location:
+            self.device.background()  # Google Maps would ask to turn it on
+            self.device.set_location_enabled(False)
         self.device.foreground()
         return self.ready(90)
 
@@ -539,6 +545,14 @@ class AndroidScenarios(Scenarios):
         self.check_both_zones_held('app update')
         self.after_restart('app update')
 
+    def reboot(self):
+        self.device.adb('shell', 'sync', check=False)
+        self.device.adb('reboot')
+        time.sleep(10)
+        self.device.adb('wait-for-device')
+        while self.device.adb('shell', 'getprop', 'sys.boot_completed', check=False).strip() != '1':
+            time.sleep(2)
+
     def rebooted(self):
         if not self.fresh_install():
             return self.check('reboot: setup', False)
@@ -546,12 +560,7 @@ class AndroidScenarios(Scenarios):
         # Android writes its package records (permissions included) a few seconds after a
         # change; an immediate reboot can lose them and the app then gets no boot broadcast.
         time.sleep(15)
-        self.device.adb('shell', 'sync', check=False)
-        self.device.adb('reboot')
-        time.sleep(10)
-        self.device.adb('wait-for-device')
-        while self.device.adb('shell', 'getprop', 'sys.boot_completed', check=False).strip() != '1':
-            time.sleep(2)
+        self.reboot()
         self.device.move(*OUTSIDE)
         # "expires" ends 120 s after it was added. Restored with its full time it would
         # still be alive here; restored with the time it had left it is gone.
@@ -563,6 +572,122 @@ class AndroidScenarios(Scenarios):
         time.sleep(30)
         self.check('reboot: an expiring zone keeps only the time it had left',
                    self.log().count('SCENARIO_EVENT expires:enter') == early)
+
+    def in_foreground(self):
+        services = self.device.adb('shell', 'dumpsys', 'activity', 'services', ANDROID_PACKAGE,
+                                   check=False)
+        return 'isForeground=true' in services
+
+    def rebooted_location_off(self):
+        name = 'reboot with location off'
+        if self.device.sdk() < 34:
+            print(f'@@SCENARIO SKIP {name}: only Android 14 and newer refuse the service then',
+                  flush=True)
+            return
+        if not self.fresh_install():
+            return self.check(f'{name}: setup', False)
+        self.device.set_location_enabled(False)
+        try:
+            time.sleep(15)  # as in rebooted()
+            self.reboot()
+            self.device.move(*OUTSIDE)
+            service_log = lambda: self.device.adb('logcat', '-d', '-s', 'GeofenceService:W',
+                                                  'AndroidRuntime:E', check=False)
+            answered = self.wait_for(
+                lambda: 'answered' if re.search('Starting FGS with type location', service_log())
+                else '', 'answered', 90)
+            time.sleep(5)  # Android starts the service again after a crash
+            self.check(f'{name}: Android refuses the service', answered)
+            self.check(f'{name}: the app does not crash',
+                       f'Process: {ANDROID_PACKAGE}' not in service_log())
+            self.check(f'{name}: the service stops', not self.in_foreground())
+        finally:
+            self.device.set_location_enabled(True)
+        self.device.background()
+        # The process may be gone or frozen by now. Then the plugin restores when the app next starts.
+        time.sleep(10)
+        opened = not self.in_foreground()
+        if opened:
+            self.device.foreground()
+        print(f'@@SCENARIO NOTE {name}: needed the app to be opened: {opened}', flush=True)
+        self.check(f'{name}: the service starts again',
+                   self.wait_for(lambda: str(self.in_foreground()), 'True', 30))
+        self.check(f'{name}: zones trigger the handler once location is on', self.enters('keep'))
+
+    def location_off_setup(self, name):
+        """Installs the app and lets it start and add its zones with location off. False if that
+        is not possible."""
+        if self.fresh_install(location=False):
+            return True
+        if 'SCENARIO_READY started=true added=false' in self.log():
+            print(f'@@SCENARIO SKIP {name}: these Play services refuse them, and the app is '
+                  'told (seen in 20.18)', flush=True)
+        else:
+            self.check(f'{name}: setup', False)
+        return False
+
+    def added_location_off(self):
+        name = 'zones added with location off'
+        try:
+            if not self.location_off_setup(name):
+                return
+            self.device.mark()
+        finally:
+            self.device.set_location_enabled(True)
+        asked = self.wait_for(lambda: self.device.location_request('highAccuracy'), 'ok', 30)
+        self.check(f'{name}: the running service asks for locations again', asked)
+        self.check(f'{name}: they trigger the handler once location is on', self.enters('keep'))
+
+    def killed_location_off(self):
+        self.without_error_dialogs(self.killed_with_location_off)
+
+    def killed_with_location_off(self):
+        name = 'process killed with location off'
+        try:
+            if not self.location_off_setup(name):
+                return
+            self.kill()
+        finally:
+            self.device.set_location_enabled(True)
+        time.sleep(5)
+        self.device.foreground()
+        self.check(f'{name}: the service runs once the app is opened',
+                   self.wait_for(lambda: str(self.in_foreground()), 'True', 30))
+        self.check(f'{name}: zones trigger the handler once the app is opened', self.enters('keep'))
+
+    def updated_location_off(self):
+        name = 'app update with location off'
+        if not self.fresh_install():
+            return self.check(f'{name}: setup', False)
+        self.device.background()  # Google Maps would ask to turn it on
+        self.device.set_location_enabled(False)
+        try:
+            self.device.adb('install', '-r', self.apk)
+            time.sleep(15)  # as in updated()
+            crashes = self.device.adb('logcat', '-d', '-s', 'AndroidRuntime:E', check=False)
+            self.check(f'{name}: the app does not crash',
+                       f'Process: {ANDROID_PACKAGE}' not in crashes)
+        finally:
+            self.device.set_location_enabled(True)
+        time.sleep(5)
+        self.device.foreground()
+        self.check(f'{name}: the service starts again',
+                   self.wait_for(lambda: str(self.in_foreground()), 'True', 30))
+        self.check(f'{name}: zones trigger the handler once location is on', self.enters('keep'))
+
+    def location_toggled(self):
+        name = 'location off for a while'
+        if not self.fresh_install():
+            return self.check(f'{name}: setup', False)
+        self.device.background()  # Google Maps would ask to turn it on
+        self.device.set_location_enabled(False)
+        try:
+            time.sleep(15)
+            self.check(f'{name}: the service keeps running', self.in_foreground())
+        finally:
+            self.device.set_location_enabled(True)
+        time.sleep(5)
+        self.check(f'{name}: zones added before still trigger the handler', self.enters('keep'))
 
     def revoked(self):
         if self.device.sdk() < 29:
@@ -588,7 +713,9 @@ class AndroidScenarios(Scenarios):
                    'GeofenceForegroundService' not in services)
 
     def run(self, only=()):
-        for name in ['killed', 'swiped', 'updated', 'updated_and_opened', 'rebooted', 'revoked']:
+        for name in ['killed', 'swiped', 'updated', 'updated_and_opened', 'rebooted',
+                     'rebooted_location_off', 'updated_location_off', 'added_location_off',
+                     'killed_location_off', 'location_toggled', 'revoked']:
             if not only or name in only:
                 getattr(self, name)()
         self.device.adb('uninstall', ANDROID_PACKAGE, check=False)
@@ -652,7 +779,8 @@ class IOSScenarios(Scenarios):
 
 def scenarios(platform, device, only=()):
     """`only` names Android scenarios to run: killed, swiped, updated,
-    updated_and_opened, rebooted, revoked. Default all."""
+    updated_and_opened, rebooted, rebooted_location_off, updated_location_off,
+    added_location_off, killed_location_off, location_toggled, revoked. Default all."""
     app = build_scenario_app(platform)
     runner = AndroidScenarios(device, app) if platform == 'android' else IOSScenarios(device, app)
     try:

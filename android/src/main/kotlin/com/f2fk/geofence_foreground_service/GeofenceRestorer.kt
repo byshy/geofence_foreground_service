@@ -1,12 +1,16 @@
 package com.f2fk.geofence_foreground_service
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.location.LocationManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.f2fk.geofence_foreground_service.enums.GeofenceServiceAction
 import com.f2fk.geofence_foreground_service.models.Zone
 import com.f2fk.geofence_foreground_service.utils.RestoreMarker
@@ -30,6 +34,11 @@ object GeofenceRestorer {
     // BroadcastReceiver.goAsync() gives roughly 10 seconds; stay safely under it. The update
     // broadcast, which waits UPDATE_SETTLE_MS first, is a background one and gets 60.
     private const val TIMEOUT_MS = 8_000L
+
+    // Android tells apps that location is on just before it lets them use it again.
+    internal const val LOCATION_ON_SETTLE_MS = 2_000L
+
+    private val waitingForLocation = AtomicBoolean(false)
 
     /**
      * For when the plugin starts: restores if a reboot or an update happened whose broadcast
@@ -56,7 +65,7 @@ object GeofenceRestorer {
     ) {
         val claimAndRestore = {
             if (RestoreMarker.claim(context, restoreIfUnknown)) {
-                Log.i(TAG, "Restoring zones after a reboot or an update")
+                Log.i(TAG, "Restoring zones after a reboot, an update, location being off or a failed restore")
                 restore(context, onComplete)
             } else {
                 onComplete()
@@ -68,6 +77,39 @@ object GeofenceRestorer {
             claimAndRestore()
         }
     }
+
+    /**
+     * To call when a zone is registered. If location is off, Play services (seen in 26.49) accepts
+     * the zone but never reports an event for it, also not once location is on again: it has to be
+     * registered once more. That happens as soon as location is on if the process still runs then,
+     * and otherwise when the plugin next starts.
+     */
+    fun restoreOnceLocationIsOn(context: Context) {
+        val appContext = context.applicationContext
+        if (isLocationOn(appContext)) return
+        RestoreMarker.invalidate(appContext)
+        if (!waitingForLocation.compareAndSet(false, true)) return
+
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context, intent: Intent?) {
+                if (!isLocationOn(appContext)) return
+                appContext.unregisterReceiver(this)
+                waitingForLocation.set(false)
+                restoreAfter(appContext, LOCATION_ON_SETTLE_MS, restoreIfUnknown = false) {}
+            }
+        }
+        ContextCompat.registerReceiver(
+            appContext,
+            receiver,
+            IntentFilter(LocationManager.MODE_CHANGED_ACTION),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    internal fun isLocationOn(context: Context): Boolean =
+        LocationManagerCompat.isLocationEnabled(
+            context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        )
 
     /** Restores now, without claiming it. Public only for the example app's device tests. */
     @VisibleForTesting
@@ -143,6 +185,9 @@ object GeofenceRestorer {
                     Log.i(TAG, "Restored geofence ${zone.zoneId}")
                 } else {
                     Log.w(TAG, "Could not restore zone ${zone.zoneId} ($code): $message")
+                    // For example because Google Location Accuracy is off. The next start of the
+                    // plugin tries again.
+                    RestoreMarker.invalidate(context)
                 }
                 next()
             }
@@ -176,13 +221,19 @@ object GeofenceRestorer {
         }
     }
 
+    /** For when the app is opened: Android allows the start then. */
+    fun retryRefusedServiceRestart(context: Context) {
+        if (SharedPreferenceHelper.isServiceRestartRefused(context)) restartServiceIfNeeded(context)
+    }
+
     /**
      * Best effort: bring the service back if the user had it running. Android may refuse a
-     * foreground start from the background; the service handles that and stops cleanly, and
-     * geofence transitions will start it again.
+     * foreground start from the background. Then a geofence transition starts it again, or opening
+     * the app does; see [retryRefusedServiceRestart].
      */
     private fun restartServiceIfNeeded(context: Context) {
         if (!SharedPreferenceHelper.isServiceActive(context)) return
+        if (context.isServiceRunning(GeofenceForegroundService::class.java)) return
         val config = SharedPreferenceHelper.getServiceConfig(context) ?: return
         try {
             val intent = Intent(context, GeofenceForegroundService::class.java)
@@ -196,6 +247,7 @@ object GeofenceRestorer {
             ContextCompat.startForegroundService(context, intent)
         } catch (e: Exception) {
             Log.w(TAG, "Could not restart the geofence service", e)
+            SharedPreferenceHelper.setServiceRestartRefused(context)
         }
     }
 }

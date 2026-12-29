@@ -803,11 +803,13 @@ void main() {
       const high = LocationUpdateMode.highAccuracy;
       const balanced = LocationUpdateMode.balanced;
       const off = LocationUpdateMode.off;
-      await expectRequest(high, seconds: 30, stopFirst: true);
+      // Each interval is longer than any before it: old Play services list only
+      // the shortest and the longest one an app has asked for.
+      await expectRequest(high, seconds: 35, stopFirst: true);
       await expectRequest(balanced, stopFirst: true);
-      await expectRequest(high, seconds: 20, stopFirst: false);
+      await expectRequest(high, seconds: 40, stopFirst: false);
       await expectRequest(off, stopFirst: false);
-      await expectRequest(high, seconds: 40, stopFirst: true);
+      await expectRequest(high, seconds: 45, stopFirst: true);
       await expectRequest(off, stopFirst: true);
     },
     onlyOn: Platform.isAndroid,

@@ -83,6 +83,7 @@ class GeofenceForegroundServicePlugin : FlutterPlugin, GeofenceHostApi, Activity
             override fun onActivityResumed(activity: Activity) {
                 if (activity === activityBinding?.activity) {
                     maybeStopServiceIfBackgroundLocationRevoked()
+                    GeofenceRestorer.retryRefusedServiceRestart(context)
                 }
             }
 

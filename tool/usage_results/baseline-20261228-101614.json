@@ -1,0 +1,16 @@
+{
+  "mode": "baseline",
+  "zone": false,
+  "on_battery_ms": 40811962.0,
+  "screen_on_ms": 28605.0,
+  "phone_mah": 85.0,
+  "capacity_mah": 2850.0,
+  "app_mah": 0.00425,
+  "app_cpu_ms": 14.0,
+  "app_gps_ms": 0,
+  "memory_mb": 49.1298828125,
+  "phone": "SM-X115",
+  "android": "16",
+  "collected": "2026-12-28 10:16",
+  "warnings": []
+}

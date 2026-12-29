@@ -19,6 +19,14 @@ class RestoreMarkerTest {
     }
 
     @Test
+    fun anInvalidatedMarkerRestores() {
+        assertEquals(
+            Decision.RESTORE,
+            RestoreMarker.decide(RestoreMarker.RESTORE_NEEDED, "3:100", restoreIfUnknown = false)
+        )
+    }
+
+    @Test
     fun noMarkerOnlyRecordsWhenTheAppStarts() {
         // A fresh install, or the first start with a plugin version that has the marker.
         assertEquals(Decision.RECORD, RestoreMarker.decide(null, "3:100", restoreIfUnknown = false))

@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -89,8 +90,20 @@ class GeofenceForegroundService : Service() {
             // Best-effort only; PROVIDERS_CHANGED does not cover all revocation paths.
             if (!hasBackgroundLocationPermission()) {
                 handleBackgroundPermissionLost("BroadcastReceiver (${intent?.action})")
+                return
+            }
+            if (subscribedWhileLocationOff && GeofenceRestorer.isLocationOn(this@GeofenceForegroundService)) {
+                subscribedWhileLocationOff = false
+                stopHandler.postDelayed(resubscribe, GeofenceRestorer.LOCATION_ON_SETTLE_MS)
             }
         }
+    }
+
+    // Play services never delivers to a request made while location is off, as with zones; see
+    // GeofenceRestorer.restoreOnceLocationIsOn.
+    private var subscribedWhileLocationOff = false
+    private val resubscribe = Runnable {
+        if (isForegroundStarted && !isStopping) subscribeToLocationUpdates()
     }
 
     override fun onCreate() {
@@ -109,7 +122,9 @@ class GeofenceForegroundService : Service() {
             }
         }
 
-        val filter = IntentFilter("android.location.PROVIDERS_CHANGED")
+        val filter = IntentFilter("android.location.PROVIDERS_CHANGED").apply {
+            addAction(LocationManager.MODE_CHANGED_ACTION)
+        }
         try {
             ContextCompat.registerReceiver(
                 this,
@@ -386,6 +401,7 @@ class GeofenceForegroundService : Service() {
     override fun onDestroy() {
         Log.d("GeofenceService", "Cleaning up Geofence service...")
         cancelStopping()
+        stopHandler.removeCallbacks(resubscribe)
         unsubscribeToLocationUpdates()
         stopForeground(STOP_FOREGROUND_REMOVE)
 
@@ -613,6 +629,7 @@ class GeofenceForegroundService : Service() {
             // for ActivityCompat#requestPermissions for more details.
             return
         }
+        subscribedWhileLocationOff = !GeofenceRestorer.isLocationOn(this)
         fusedLocationProviderClient.requestLocationUpdates(
             request,
             locationCallback,

@@ -55,7 +55,7 @@ def running_services(serial):
 
 
 def parse_checkin(dump, uid):
-    """The totals since the reset, from `dumpsys batterystats --checkin`."""
+    """The totals since the reset, from `dumpsys batterystats -c`."""
     rows = {}
     gps_ms = 0
     for line in dump.splitlines():
@@ -180,7 +180,8 @@ def collect(args):
                     adb(serial, 'shell', 'pm', 'list', 'packages', '--user', '0', '-U', PACKAGE))
     if not uid:
         sys.exit('The app is not installed on this phone.')
-    numbers = parse_checkin(adb(serial, 'shell', 'dumpsys', 'batterystats', '--checkin'), uid[1])
+    # Not --checkin: its first call after a reset returns the statistics from before the reset.
+    numbers = parse_checkin(adb(serial, 'shell', 'dumpsys', 'batterystats', '-c'), uid[1])
     minutes = numbers['on_battery_ms'] / 60000
     if minutes < 1:
         sys.exit('The phone was not unplugged since "start". Unplug it, wait, and collect again.')

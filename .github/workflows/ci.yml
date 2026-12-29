@@ -43,6 +43,8 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
       - if: matrix.flutter == 'stable'
         run: tool/check_pigeon.sh
+      - if: matrix.flutter == 'stable'
+        run: python3 tool/measure_usage_test.py
 
   android:
     name: Android

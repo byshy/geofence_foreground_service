@@ -62,9 +62,14 @@ registers them again.
   them again when the app is opened.
 - On **Android 12+** the system does not let a killed service restart itself from the background, so the
   foreground notification and location updates only come back with the next geofence transition or when
-  the app is opened. Geofence registrations themselves are unaffected.
-- The same happens on **Android 14+** when the service has to start in the background while location is
-  off, for example after a reboot.
+  the app is opened and calls `startGeofencingService`. Geofence registrations themselves are unaffected.
+- If **location is off** during a reboot or an app update, or when you add a zone, Google Play services does
+  not watch the zones, also not once location is on again. The plugin then registers them again as soon as
+  location is on if the app is running, and otherwise when it is next opened. On **Android 14+** the service
+  does not start in the background while location is off either; it comes back with the next geofence
+  transition or when the app is opened, and sometimes already together with the zones.
+- If registering a zone again fails, for example because Google Location Accuracy is off, the plugin tries again
+  when the app is next opened.
 
 ## Expiry on Android
 
@@ -81,7 +86,8 @@ first reboot or update after upgrading.
   yourself first. Android 8 and 9 do not have it: the location permission includes the background there.
 - Google Play services refuses to add zones while the location, or **Google Location Accuracy** in the
   location settings, is off. Adding a zone then returns `false`, and the log says `1000`
-  (`GEOFENCE_NOT_AVAILABLE`). Ask the user to turn it on. It is off on a new emulator.
+  (`GEOFENCE_NOT_AVAILABLE`). Ask the user to turn it on. It is off on a new emulator. Newer versions (seen
+  in 26.49) accept a zone while the location is off, and the plugin registers it again once it is on.
 
 ## Starting state on iOS
 

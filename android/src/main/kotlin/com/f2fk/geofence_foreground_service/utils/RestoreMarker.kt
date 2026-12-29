@@ -11,8 +11,14 @@ import android.provider.Settings
  * That broadcast can be lost: an app open during its update can be relaunched and stopped again
  * before the broadcast reaches it (seen on Samsung). So the plugin also compares this marker when
  * it starts, and restores if a reboot or an update happened that nothing restored for.
+ *
+ * It also restores zones that were registered while location was off, and tries again after a restore
+ * that failed; see [invalidate].
  */
 object RestoreMarker {
+    /** Never equal to [current], so the next [claim] restores. */
+    const val RESTORE_NEEDED = "restore_needed"
+
     enum class Decision {
         /** The zones were registered for this boot and install already. */
         NOTHING,
@@ -51,6 +57,11 @@ object RestoreMarker {
             current(context),
             restoreIfUnknown = false
         ) == Decision.RESTORE
+
+    /** Makes the next [claim] restore, although there was no reboot or update. */
+    fun invalidate(context: Context) {
+        SharedPreferenceHelper.swapRestoreMarker(context) { RESTORE_NEEDED to true }
+    }
 
     /**
      * Records the current marker and says whether the caller should restore. Only one caller

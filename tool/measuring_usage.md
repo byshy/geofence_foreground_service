@@ -35,7 +35,7 @@ One run for each mode, at least two hours long. Overnight is better.
 python3 -I tool/measure_usage.py report
 ```
 
-prints a table for the README. `clean <serial>` removes the app from the phone.
+prints a table to compare the modes with. `clean <serial>` removes the app from the phone.
 
 Keep the runs comparable: the same phone, place, Wi-Fi and mobile data, and roughly the same battery
 level. Do two or three runs of each mode if you can; the report shows the median.
@@ -65,5 +65,9 @@ cd example && flutter run --release -t integration_test/usage_app.dart "--dart-d
 1. Allow location "Always" and check that the app shows `started=true zone=added`.
 2. Write down the battery level, unplug the phone and leave it alone for at least four hours.
 3. Write down the battery level again, and the app's share under Settings > Battery.
+
+Keep Low Power Mode off, and read the level right after you unplug the phone. The level has whole
+percentages only, so give `off` and `baseline` the same, long time: overnight is better. Note the battery's
+maximum capacity too, because a worn battery loses more percent for the same use.
 
 For CPU and memory, attach Instruments (Activity Monitor template) to the app for a few minutes.

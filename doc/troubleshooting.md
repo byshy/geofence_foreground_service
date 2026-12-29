@@ -66,8 +66,11 @@ negative `polygonMarginMeters`.
   `repeatInitialTrigger: true`.
 - On an emulator: Google Location Accuracy is off, or `locationUpdateMode` is `balanced` or `off`. See
   [Testing](testing.md#moving-a-simulator-or-emulator).
+- The location was off when the zone was added, or during a reboot or an app update. Once it is on again, open
+  the app: the plugin then registers the zones again. See
+  [Restarts and updates](behaviour.md#restarts-and-updates-on-android).
 - The zone is too narrow for the speed of the device. See
-  [Reducing battery use](../README.md#reducing-battery-use-android).
+  [Reducing battery use](../README.md#reducing-battery-use).
 - The user force stopped the app, which removes its zones.
 - An earlier handler returned `false` and is waiting to run again. Events behind it wait too.
 - Your handler threw or took longer than 3 minutes. That event is not run again.

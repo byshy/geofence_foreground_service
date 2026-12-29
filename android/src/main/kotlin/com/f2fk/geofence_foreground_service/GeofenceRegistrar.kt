@@ -115,6 +115,8 @@ object GeofenceRegistrar {
         ).build()
         val pendingIntent = pendingIntent(context)
 
+        GeofenceRestorer.restoreOnceLocationIsOn(context)
+
         val registeredAtMs = if (restoring != null) restoring.registeredAtMs else System.currentTimeMillis()
         GeofenceCalls.run(
             GeofenceCalls.ADD,

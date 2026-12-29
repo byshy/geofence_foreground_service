@@ -12,7 +12,7 @@ Background geofencing for Flutter on Android and iOS. Get a Dart callback when t
 leaves an area, also when your app is in the background or was terminated.
 
 **[Quick start](#quick-start)** · **[Setup](#setup)** · **[Usage](#usage)** ·
-**[Options](#options)** · **[Battery](#reducing-battery-use-android)** ·
+**[Options](#options)** · **[Battery](#reducing-battery-use)** ·
 **[Platform differences](#platform-differences)** · **[Troubleshooting](#troubleshooting)** · **[AI agents](#using-an-ai-coding-agent)**
 
 | Android | iOS |
@@ -33,7 +33,7 @@ leaves an area, also when your app is in the background or was terminated.
   [watch more places than the OS limit](#changing-zones-from-the-background-handler)
 - **Add several zones at once**, [rolled back](#adding-several-zones-at-once) if one of them fails
 - **No `AndroidManifest.xml` changes.** The plugin declares its service, receiver and permissions
-- **Configurable battery use** with [three location modes](#reducing-battery-use-android)
+- **Configurable battery use** with [three location modes](#reducing-battery-use)
 - **Customizable notification** ([title, text and icon](#the-android-notification)) for the
   foreground service Android requires
 
@@ -563,7 +563,7 @@ it shows only the time and the result, and you have to put the app in the backgr
 | `callbackDispatcher` | required | The top-level or static function that registers your handler |
 | `serviceId` | `525600` | The id of the Android notification |
 | `notificationIconData` | app icon | The [icon](#the-android-notification) of the Android notification |
-| `locationUpdateMode` | `highAccuracy` | How much the service [asks for the location](#reducing-battery-use-android) |
+| `locationUpdateMode` | `highAccuracy` | How much the service [asks for the location](#reducing-battery-use) |
 | `androidLocationInterval` | 5 seconds | How often `highAccuracy` does that on Android. At least 1 second. Ignored on iOS |
 | `isInDebugMode` | `false` | Shows a notification when a handler starts and ends |
 
@@ -662,10 +662,11 @@ Future<void> initPlatformState() async {
 
 There is also an [example app](example/lib/main.dart) with the permission dialogs.
 
-## Reducing battery use (Android)
+## Reducing battery use
 
-While the foreground service runs it keeps one location request open. Geofence transitions are
-delivered by Google Play services regardless of it, so you can lower it:
+While the service runs it also asks for the device's location. The default, `highAccuracy`, does that all
+the time and uses by far the most battery. Google Play services and iOS deliver zone events in every mode,
+so choose the one that fits your app:
 
 ```dart
 await GeofenceForegroundService().startGeofencingService(
@@ -679,6 +680,51 @@ await GeofenceForegroundService().startGeofencingService(
 | `highAccuracy` (default) | High accuracy, every 5 s (see `androidLocationInterval`) | Best accuracy updates |
 | `balanced` | Balanced power, every 60 s | 100 m accuracy and distance filter |
 | `off` | No location request | No continuous updates; region monitoring only |
+
+**Which one to choose**
+
+- **iOS, and you only need zone events:** `off`. They arrive through region monitoring in every mode.
+- **iOS, and the app must keep running in the background:** `highAccuracy`.
+- **Android, with small zones or fast crossings:** `highAccuracy`. The other modes can miss them.
+- **Android, and events may arrive minutes late:** `balanced` or `off`.
+
+To use a different mode on each platform:
+
+```dart
+locationUpdateMode: Platform.isIOS ? LocationUpdateMode.off : LocationUpdateMode.highAccuracy,
+```
+
+### Measured battery use
+
+Measured in December 2026 on devices lying still with the screen off, outside the zone.
+
+Samsung Galaxy Tab A9, Android 16:
+
+| Mode | Hours | Whole tablet, mAh per hour | GPS on, minutes per hour | Time awake |
+|------|-------|----------------------------|--------------------------|------------|
+| Without the service | 11.3 | 7.5 | 0 | 2% |
+| `off` | 12.9 | 4.4 | 0 | 1% |
+| `balanced` | 11.3 | 5.0 | 0 | 2% |
+| `highAccuracy` (5 s) | 4.6 | 36.9 | 60 | 100% |
+
+The first three are equal within the precision of the measurement, so the foreground service itself costs
+next to nothing. `highAccuracy` used 5 to 8 times as much, because it kept GPS on and the tablet awake.
+
+iPhone 11, iOS 18.1, with a worn battery (71% of its original capacity):
+
+| Mode | Hours | Battery per hour | App active in the background |
+|------|-------|------------------|------------------------------|
+| Without the service | 7 | 0.3–0.4% | Almost never |
+| `off` | 15 | About 0.7% | Almost never |
+| `balanced` | Not measured | | |
+| `highAccuracy` | 13.5 | 2.5–2.8% | All the time |
+
+Use these numbers to compare the modes of one device, not as the battery use to expect in your app or to
+compare Android with iOS. It was one run per mode, a moving device can behave differently, and Low Power
+Mode was on during the iPhone's `off` run. To measure your own devices, see
+[Measuring usage](https://github.com/byshy/geofence_foreground_service/blob/main/tool/measuring_usage.md).
+
+### Choosing zones and intervals
 
 **With `highAccuracy`, make zones wide enough.** On Android a zone that the device crosses between two
 locations gives no event. The distance covered in about 5 seconds is the lower limit for the width (twice
@@ -710,8 +756,7 @@ it delivers no transitions in these modes; test them on a real phone, and check 
 own requirements before shipping.
 
 **On iOS, region monitoring delivers transitions in every mode.** `highAccuracy` also keeps the app running
-and getting locations, which costs battery. If you only need the events, `balanced` or `off` is enough
-there, for example `Platform.isIOS ? LocationUpdateMode.off : LocationUpdateMode.highAccuracy`.
+and getting locations, which costs battery. If you only need the events, `off` is enough there.
 
 ## Platform differences
 
@@ -733,8 +778,10 @@ updates, expiry, timing and background limits.
 - **Failures do not throw.** Methods that return a `bool` resolve to `false`, both for invalid input and
   when the platform call fails. Check the result, and look for the reason in the
   [log](doc/troubleshooting.md).
-- **Google Location Accuracy must be on** in the Android location settings. While it, or the location
-  itself, is off, Google Play services refuses to add zones. It is off on a new emulator.
+- **The location and Google Location Accuracy must be on** in the Android location settings. While either
+  is off, Google Play services can refuse to add zones, and no events arrive. Newer versions accept zones
+  while the location is off, and the plugin [registers them again](doc/behaviour.md#restarts-and-updates-on-android)
+  once it is on. Google Location Accuracy is off on a new emulator.
 - **Call `startGeofencingService` on every start of the app** while geofencing is on, from `main()`.
   On iOS nothing else starts it again when the user opens the app. The plugin does so only when
   [iOS starts the app for a zone](doc/behaviour.md#ios-in-the-background).
@@ -751,7 +798,7 @@ updates, expiry, timing and background limits.
 | No events on an Android emulator | Location Accuracy is off, or the mode is `balanced` or `off`, which need a real phone |
 | No events on iOS after the app was closed | `setPluginRegistrantCallback` is missing in `application(_:didFinishLaunchingWithOptions:)`, or "Always" was not granted |
 | The iOS app crashes when the service starts | The `Location updates` background mode is missing |
-| A car drives through a zone without an event | The zone is too narrow for the [location interval](#reducing-battery-use-android) |
+| A car drives through a zone without an event | The zone is too narrow for the [location interval](#reducing-battery-use) |
 | Events come minutes late on Android | The mode is `balanced` or `off` |
 
 [The troubleshooting guide](doc/troubleshooting.md) has more, with the error codes, and

@@ -22,6 +22,7 @@ object SharedPreferenceHelper {
     private const val STORED_ZONES_KEY = "stored_zones"
     private const val REGISTERED_AT_KEY_PREFIX = "registered_at_"
     private const val SERVICE_ACTIVE_KEY = "service_active"
+    private const val SERVICE_RESTART_REFUSED_KEY = "service_restart_refused"
     private const val LOCATION_UPDATE_MODE_KEY = "location_update_mode"
     private const val LOCATION_INTERVAL_MS_KEY = "location_interval_ms"
     private const val REMOVED_ZONE_IDS_KEY = "removed_zone_ids"
@@ -166,8 +167,19 @@ object SharedPreferenceHelper {
     // ---- Whether the user asked for the service to be running -------------------------------
 
     fun setServiceActive(ctx: Context, active: Boolean) {
-        ctx.prefs().edit().putBoolean(SERVICE_ACTIVE_KEY, active).apply()
+        ctx.prefs().edit()
+            .putBoolean(SERVICE_ACTIVE_KEY, active)
+            .remove(SERVICE_RESTART_REFUSED_KEY)
+            .apply()
     }
+
+    /** Android refused to start the service again from the background. Until it runs or is stopped. */
+    fun setServiceRestartRefused(ctx: Context) {
+        ctx.prefs().edit().putBoolean(SERVICE_RESTART_REFUSED_KEY, true).apply()
+    }
+
+    fun isServiceRestartRefused(ctx: Context): Boolean =
+        ctx.prefs().getBoolean(SERVICE_RESTART_REFUSED_KEY, false)
 
     fun saveLocationUpdateMode(ctx: Context, mode: String) {
         ctx.prefs().edit().putString(LOCATION_UPDATE_MODE_KEY, mode).apply()
